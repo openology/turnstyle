@@ -1,5 +1,7 @@
 # Global Instructions
 
+* Do not run `sudo` commands.  Do not ask for permission to run `sudo` commands.  Instead, ask me to run them.
+
 ## Python Standards
 * Conform to the **Google Python Style Guide**.
 * Always include type hints for function signatures.
