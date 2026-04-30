@@ -22,6 +22,10 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * Conform to the **Google C++ Style Guide**.
 * Use `clang-format` before finalizing changes.
 
+## JSON Standards (including agent config files)
+If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.md`:
+* Use tabs, consistent with biome formatting.
+
 ## Model Usage
 * **Explore** subagents: use model "sonnet" (read-only, pattern matching)
 * **claude-code-guide** subagents: use model "sonnet" (factual lookup)
@@ -31,19 +35,22 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 
 ## User Input Logging
 
-At the start of every session:
+Before responding to any user input, check the following:
 
-1. If the session has not been named by the user, pause and ask for a session
-   name before proceeding with any other work.
-2. Create `docs/user_inputs/` in the project root if it does not already exist.
-3. Determine the log file path: `docs/user_inputs/YYYY-mm-dd_<session-name>.md`
-   (today's date; replace spaces with hyphens in the session name).
-4. If the file does not yet exist, create it with a `# <session name>` title
-   header.
+1. **Verify session name is set**: Check if the current session has been named 
+   (visible in system-reminder context as "Session renamed to:" or similar).
+   - If NO session name is set, respond with: "Please name this session using `/rename <session-name>` before we proceed." 
+   - Do not process any substantive user queries until this is done.
 
-After each user input, append it to the log file under a
-`## Input N (<session name>)` heading, where N increments from 1 within the
-session.
+2. **Once session name is confirmed**, immediately:
+   - Create `docs/user_inputs/` directory if it doesn't exist
+   - Determine log file path: `docs/user_inputs/YYYY-mm-dd_<session-name-with-hyphens>.md`
+   - Create the file with `# <session name>` as the title if it doesn't exist
+   - Commit the file to git
 
-After each append, commit the file (alone or bundled with related edits for
-that input), unless `docs/user_inputs` is listed in the project's `.gitignore`.
+3. **Only after both steps above are complete**, begin processing user queries 
+   and append each input to the log file as follows:
+   - Create a new heading: `## Input N (<session name>)`
+   - Copy the complete, unmodified text of the user input exactly as provided
+   - Do not paraphrase, summarize, or modify the user's text in any way
+   - Commit the file after each append

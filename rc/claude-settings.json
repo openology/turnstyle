@@ -1,4 +1,5 @@
 {
+	"model": "sonnet",
 	"statusLine": {
 		"type": "command",
 		"command": "jq -r '.model.display_name'"
@@ -6,5 +7,11 @@
 	"enabledPlugins": {
 		"rust-analyzer-lsp@claude-plugins-official": true
 	},
-	"model": "sonnet"
+	"sandbox": {
+		"seccomp": {
+			"bpfPath": "/home/yourusername/.claude/seccomp/seccomp.bpf",
+			"applyPath": "/home/user0/.local/claude--sandbox--seccomp/x64/apply-seccomp"
+		}
+	},
+	"theme": "dark-ansi"
 }
