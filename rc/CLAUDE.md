@@ -28,3 +28,22 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * **general-purpose** subagents doing research/reading: use model "sonnet"
 * **general-purpose** subagents writing code or making architectural decisions: use parent model ("opus" or "sonnet" or other)
 * **Plan** subagents:  use parent model ("opus" or "sonnet" or other; architectural reasoning)
+
+## User Input Logging
+
+At the start of every session:
+
+1. If the session has not been named by the user, pause and ask for a session
+   name before proceeding with any other work.
+2. Create `docs/user_inputs/` in the project root if it does not already exist.
+3. Determine the log file path: `docs/user_inputs/YYYY-mm-dd_<session-name>.md`
+   (today's date; replace spaces with hyphens in the session name).
+4. If the file does not yet exist, create it with a `# <session name>` title
+   header.
+
+After each user input, append it to the log file under a
+`## Input N (<session name>)` heading, where N increments from 1 within the
+session.
+
+After each append, commit the file (alone or bundled with related edits for
+that input), unless `docs/user_inputs` is listed in the project's `.gitignore`.
