@@ -24,7 +24,7 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 
 ## JSON Standards (including agent config files)
 If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.md`:
-* Use tabs, consistent with biome formatting.
+* **Always use tabs (never spaces)**, consistent with biome formatting.
 
 ## Model Usage
 * **Explore** subagents: use model "sonnet" (read-only, pattern matching)
