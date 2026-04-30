@@ -13,5 +13,32 @@
 			"applyPath": "/home/user0/.local/claude--sandbox--seccomp/x64/apply-seccomp"
 		}
 	},
-	"theme": "dark-ansi"
+	"theme": "dark-ansi",
+	"permissions": {
+		"allow": [
+			"Bash(mkdir -p docs/user_inputs)"
+		]
+	},
+	"hooks": {
+		"SessionStart": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 /home/user0/.claude/hooks/session_start.py"
+					}
+				]
+			}
+		],
+		"UserPromptSubmit": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 /home/user0/.claude/hooks/log_user_input.py"
+					}
+				]
+			}
+		]
+	}
 }

@@ -35,22 +35,19 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 
 ## User Input Logging
 
-Before responding to any user input, check the following:
+The `SessionStart` hook creates a UUID-based log file in `docs/user_inputs/` at session start.
+The `UserPromptSubmit` hook appends every input (including slash commands) to that file automatically.
+On `/rename`, the hook duplicates the log to a name-based file and routes future inputs there.
 
-1. **Verify session name is set**: Check if the current session has been named 
+Before responding to any user input:
+
+1. **Verify session name is set**: Check if the current session has been named
    (visible in system-reminder context as "Session renamed to:" or similar).
-   - If NO session name is set, respond with: "Please name this session using `/rename <session-name>` before we proceed." 
+   - If NO session name is set, respond with: "Please name this session using `/rename <session-name>` before we proceed."
    - Do not process any substantive user queries until this is done.
 
-2. **Once session name is confirmed**, immediately:
-   - Create `docs/user_inputs/` directory if it doesn't exist
-   - Determine log file path: `docs/user_inputs/YYYY-mm-dd_<session-name-with-hyphens>.md`
-   - Create the file with `# <session name>` as the title if it doesn't exist
-   - Commit the file to git
+2. **Once session name is confirmed**: the hook has already created and populated the log
+   file — no manual appending or file operations needed.
 
-3. **Only after both steps above are complete**, begin processing user queries 
-   and append each input to the log file as follows:
-   - Create a new heading: `## Input N (<session name>)`
-   - Copy the complete, unmodified text of the user input exactly as provided
-   - Do not paraphrase, summarize, or modify the user's text in any way
-   - Commit the file after each append
+3. **When making any git commit**: always stage and include the current session's log file
+   from `docs/user_inputs/` alongside the other changes being committed.
