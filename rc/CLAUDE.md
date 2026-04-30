@@ -1,13 +1,16 @@
 # Global Instructions
 
 * Do not run `sudo` commands.  Do not ask for permission to run `sudo` commands.  Instead, ask me to run them.
+* Use **pnpm** as the Node.js package manager (located at `/home/user0/.local/share/pnpm/pnpm`). Prefer `pnpm dlx` over `npx`, `pnpm add` over `npm install`, etc.
 
 ## Python Standards
+If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.md`:
 * Conform to the **Google Python Style Guide**.
 * Always include type hints for function signatures.
 * Use f-strings for string formatting.
 
 ## C++ Standards
+If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.md`:
 * Conform to the **Google C++ Style Guide**.
 * Use `clang-format` before finalizing changes.
 
