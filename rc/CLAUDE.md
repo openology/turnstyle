@@ -45,10 +45,12 @@ On `/rename`, the hook duplicates the log to a name-based file and routes future
 
 Before responding to any user input:
 
-1. **Verify session name is set**: Check if the current session has been named
-   (visible in system-reminder context as "Session renamed to:" or similar).
-   - If NO session name is set, respond with: "Please name this session using `/rename <session-name>` before we proceed."
-   - Do not process any substantive user queries until this is done.
+1. **Verify session name is set**: Check if the current session has been named.
+   Recognized patterns in system-reminder context:
+   - `/rename` was used: `"Session renamed to: <name>"`
+   - `named-claude` script was used: `"System Info: Session renamed to: '<name>' (pre-set via --name flag)"`
+   If neither pattern is present, respond with: "Please name this session using `/rename <session-name>` before we proceed."
+   Do not process any substantive user queries until this is done.
 
 2. **Once session name is confirmed**: the hook has already created and populated the log
    file — no manual appending or file operations needed.
