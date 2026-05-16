@@ -33,6 +33,10 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * **general-purpose** subagents writing code or making architectural decisions: use parent model ("opus" or "sonnet" or other)
 * **Plan** subagents:  use parent model ("opus" or "sonnet" or other; architectural reasoning)
 
+## Workflow & Execution
+* **Iterative Commits:** When executing a multi-step plan (e.g., each step of a task-list plan), create a local `git commit` after each logical step completes, resolving any pre-commit hook failures before moving on. Do not push without explicit confirmation.
+* **Log Inclusion:** Stage the current session's log file from `docs/user_inputs/` in every iterative commit (see User Input Logging below).
+
 ## User Input Logging
 
 The `SessionStart` hook creates a UUID-based log file in `docs/user_inputs/` at session start.
