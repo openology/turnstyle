@@ -33,6 +33,12 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * **general-purpose** subagents writing code or making architectural decisions: use parent model ("opus" or "sonnet" or other)
 * **Plan** subagents:  use parent model ("opus" or "sonnet" or other; architectural reasoning)
 
+## Commit Message Style
+* **Subject line:** Imperative mood, ≤72 chars, describes *what* changes. No period at the end.
+* **Body:** Optional. Include only when the *why* is non-obvious. Default limit is 1–3 lines. If you believe a change genuinely warrants 4 or more body lines without splitting into multiple commits, show the user the draft message and ask for confirmation before creating the commit.
+* **Never include** in the body: file inventories, lists of every endpoint or class added, or a prose retelling of the diff. The diff already shows *what* changed; the message should add only what the diff cannot convey.
+* **Co-Authored-By** line is fine to keep at the end.
+
 ## Workflow & Execution
 * **Iterative Commits:** When executing a multi-step plan (e.g., each step of a task-list plan), create a local `git commit` after each logical step completes, resolving any pre-commit hook failures before moving on. Do not push without explicit confirmation.
 * **Log Inclusion:** Stage the current session's log file from `docs/user_inputs/` in every iterative commit (see User Input Logging below).
