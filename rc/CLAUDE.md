@@ -45,17 +45,17 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 
 ## User Input Logging
 
-The `SessionStart` hook creates a UUID-based log file in `docs/user_inputs/` at session start.
-The `UserPromptSubmit` hook appends every input (including slash commands) to that file automatically.
-On `/rename`, the hook duplicates the log to a name-based file and routes future inputs there.
+The `UserPromptSubmit` hook appends every input to the project log in `docs/user_inputs/`.
+On `/rename`, the hook duplicates the log to a name-based file in `docs/user_inputs/` and routes future inputs there.
 
 Before responding to any user input:
 
 1. **Verify session name is set**: Check if the current session has been named.
-   Recognized patterns in system-reminder context:
-   - `/rename` was used: `"Session renamed to: <name>"`
+   Recognized patterns in system-reminder context (any one is sufficient):
+   - `/rename` was used: `"The user named this session '<name>'"`
+   - `claude --name <name>` was used: `"System Info: Session launched with pre-set title '<name>' (via --name)"` (emitted by the `SessionStart` hook)
    - `named-claude` script was used: `"System Info: Session renamed to: '<name>' (pre-set via --name flag)"`
-   If neither pattern is present, respond with: "Please name this session using `/rename <session-name>` before we proceed."
+   If none of these patterns are present, respond with: "Please name this session using `/rename <session-name>` before we proceed."
    Do not process any substantive user queries until this is done.
 
 2. **Once session name is confirmed**: the hook has already created and populated the log

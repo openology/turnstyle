@@ -6,18 +6,32 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+DEBUG_LOG = Path.home() / '.claude' / 'debug' / 'session_start.py-hook-debug.log'
+def dbg(msg: str) -> None:
+    with DEBUG_LOG.open('a') as f:
+        f.write(f'{msg}\n')
+dbg('dbg() is alive')
+
 data = json.load(sys.stdin)
+session_title = data.get('session_title', '')
 session_id = data.get('session_id', 'unknown')
-cwd = Path(data.get('cwd', '.'))
+if session_title:
+    dbg(f'Session "{session_id}" has title: {session_title}')
+else:
+    dbg(f'Session "{session_id}" does not have a title')
+
 date = datetime.now().strftime('%Y-%m-%d')
 
-log_dir = cwd / 'docs' / 'user_inputs'
-log_dir.mkdir(parents=True, exist_ok=True)
+temp_log_dir = Path('/tmp/user_inputs_claude')
+temp_log_dir.mkdir(parents=True, exist_ok=True)
 
-log_path = log_dir / f'{date}_session-{session_id}.md'
+log_path = temp_log_dir / f'{date}_session-{session_id}.md'
 if not log_path.exists():
     log_path.write_text(f'# Session {session_id}\n')
 
-sessions_dir = Path.home() / '.claude' / 'sessions'
-sessions_dir.mkdir(exist_ok=True)
-(sessions_dir / session_id).write_text(str(log_path))
+if session_title:
+    print(
+        f"System Info: Session launched with pre-set title "
+        f"'{session_title}' (via --name). Session naming requirement is "
+        f"already satisfied — do not prompt for /rename."
+    )
