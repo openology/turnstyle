@@ -4,10 +4,12 @@
 import json
 import sys
 import time
+import traceback
 from datetime import datetime
 from pathlib import Path
 
 DEBUG_LOG = Path.home() / '.claude' / 'debug' / 'hook-debug.log'
+ERROR_LOG = Path.home() / '.claude' / 'debug' / 'hook-error.log'
 DEBUG_FLAG = Path('/tmp/debug-claude-hooks')
 DEBUG_WINDOW_SECS = 600
 _debug = DEBUG_FLAG.exists() and time.time() - DEBUG_FLAG.stat().st_mtime < DEBUG_WINDOW_SECS
@@ -19,7 +21,18 @@ def dbg(msg: str) -> None:
     with DEBUG_LOG.open('a') as f:
         f.write(f'{msg}\n')
 
-data = json.load(sys.stdin)
+
+def log_error(msg: str) -> None:
+    ERROR_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with ERROR_LOG.open('a') as f:
+        f.write(f'{msg}\n')
+
+
+try:
+    data = json.load(sys.stdin)
+except Exception as e:
+    log_error(f'JSON parse error: {e}\n{traceback.format_exc()}')
+    sys.exit(0)
 session_title = data.get('session_title', '')
 session_id = data.get('session_id', 'unknown')
 
