@@ -28,6 +28,10 @@ def log_error(msg: str) -> None:
         f.write(f'{msg}\n')
 
 
+def make_header(title: str, session_id: str, created: str) -> str:
+    return '# ' + json.dumps({'title': title, 'session_id': session_id, 'created': created})
+
+
 try:
     data = json.load(sys.stdin)
 except Exception as e:
@@ -48,7 +52,8 @@ temp_log_dir.mkdir(parents=True, exist_ok=True)
 
 log_path = temp_log_dir / f'{date}_session-{session_id}.md'
 if not log_path.exists():
-    log_path.write_text(f'# Session {session_id}\n')
+    created = datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
+    log_path.write_text(f'{make_header(f"Session {session_id}", session_id, created)}\n')
 
 if session_title:
     message = (
