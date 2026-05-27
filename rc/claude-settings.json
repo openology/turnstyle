@@ -1,24 +1,10 @@
 {
-	"model": "sonnet",
-	"statusLine": {
-		"type": "command",
-		"command": "jq -r '.model.display_name'"
-	},
-	"enabledPlugins": {
-		"rust-analyzer-lsp@claude-plugins-official": true
-	},
-	"sandbox": {
-		"seccomp": {
-			"bpfPath": "/home/yourusername/.claude/seccomp/seccomp.bpf",
-			"applyPath": "/home/user0/.local/claude--sandbox--seccomp/x64/apply-seccomp"
-		}
-	},
-	"theme": "dark-ansi",
 	"permissions": {
 		"allow": [
 			"Bash(mkdir -p docs/user_inputs)"
 		]
 	},
+	"model": "sonnet",
 	"hooks": {
 		"SessionStart": [
 			{
@@ -40,5 +26,19 @@
 				]
 			}
 		]
-	}
+	},
+	"statusLine": {
+		"type": "command",
+		"command": "jq -r '.model.display_name'"
+	},
+	"enabledPlugins": {
+		"rust-analyzer-lsp@claude-plugins-official": true
+	},
+	"sandbox": {
+		"seccomp": {
+			"bpfPath": "/home/user0/.claude/seccomp/seccomp.bpf",
+			"applyPath": "/home/user0/.local/claude--sandbox--seccomp/x64/apply-seccomp"
+		}
+	},
+	"theme": "dark-ansi"
 }
