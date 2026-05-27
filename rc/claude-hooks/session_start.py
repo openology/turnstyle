@@ -3,18 +3,26 @@
 
 import json
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
-DEBUG_LOG = Path.home() / '.claude' / 'debug' / 'session_start.py-hook-debug.log'
+DEBUG_LOG = Path.home() / '.claude' / 'debug' / 'hook-debug.log'
+DEBUG_FLAG = Path('/tmp/debug-claude-hooks')
+DEBUG_WINDOW_SECS = 600
+_debug = DEBUG_FLAG.exists() and time.time() - DEBUG_FLAG.stat().st_mtime < DEBUG_WINDOW_SECS
+
 def dbg(msg: str) -> None:
+    if not _debug:
+        return
+    DEBUG_LOG.parent.mkdir(parents=True, exist_ok=True)
     with DEBUG_LOG.open('a') as f:
         f.write(f'{msg}\n')
-dbg('dbg() is alive')
 
 data = json.load(sys.stdin)
 session_title = data.get('session_title', '')
 session_id = data.get('session_id', 'unknown')
+
 if session_title:
     dbg(f'Session "{session_id}" has title: {session_title}')
 else:
@@ -30,8 +38,10 @@ if not log_path.exists():
     log_path.write_text(f'# Session {session_id}\n')
 
 if session_title:
-    print(
+    message = (
         f"System Info: Session launched with pre-set title "
         f"'{session_title}' (via --name). Session naming requirement is "
         f"already satisfied — do not prompt for /rename."
     )
+    dbg(message)
+    print(message)
