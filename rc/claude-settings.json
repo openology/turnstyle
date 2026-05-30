@@ -34,11 +34,5 @@
 	"enabledPlugins": {
 		"rust-analyzer-lsp@claude-plugins-official": true
 	},
-	"sandbox": {
-		"seccomp": {
-			"bpfPath": "/home/user0/.claude/seccomp/seccomp.bpf",
-			"applyPath": "/home/user0/.local/claude--sandbox--seccomp/x64/apply-seccomp"
-		}
-	},
 	"theme": "dark-ansi"
 }
