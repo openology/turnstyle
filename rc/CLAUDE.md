@@ -42,6 +42,7 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 ## Workflow & Execution
 * **Iterative Commits:** When executing a multi-step plan (e.g., each step of a task-list plan), create a local `git commit` after each logical step completes, resolving any pre-commit hook failures before moving on. Do not push without explicit confirmation.
 * **One logical change per commit.** If two changes in the working tree don't share a single *why*, split them into separate commits even if they were made in the same session. "Unrelated fixes batched together" is the failure mode to avoid — including when catching up on commits at the end of a session.
+* **Session scope:** Only stage and commit files that you modified during the current session. Do not sweep up pre-existing working tree modifications that were already present (dirty) when the session started — those belong to whoever made them and must be committed separately with appropriate context.
 * **Log Inclusion:** Stage the current session's log file from `docs/user_inputs/` in every iterative commit unless the log filename contains the string `DISCARD` — those sessions are intentional throwaways and their logs should not be committed.
 
 ## User Input Logging
