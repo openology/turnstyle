@@ -1,7 +1,9 @@
 {
 	"permissions": {
 		"allow": [
-			"Bash(mkdir -p docs/user_inputs)"
+			"Bash(mkdir -p docs/user_inputs)",
+			"Bash(/home/user0/.claude/skills/pre-pr-check/scripts/collect.sh:*)",
+			"Bash(/home/user0/.claude/skills/pre-pr-check/scripts/run-precommit.sh:*)"
 		]
 	},
 	"model": "sonnet",
