@@ -47,7 +47,7 @@ else:
 
 date = datetime.now().strftime('%Y-%m-%d')
 
-temp_log_dir = Path('/tmp/user_inputs_claude')
+temp_log_dir = Path.home() / 'tmp' / 'user_inputs_claude'
 temp_log_dir.mkdir(parents=True, exist_ok=True)
 
 log_path = temp_log_dir / f'{date}_session-{session_id}.md'
