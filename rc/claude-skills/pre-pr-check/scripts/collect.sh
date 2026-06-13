@@ -44,6 +44,18 @@ die() { echo "branch-stats: $*" >&2; exit 2; }
 
 git rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git repository"
 
+# --- Fetch so comparisons aren't stale -------------------------------------
+# Done inside the script so the skill needs only ONE allowlisted command (no
+# separate, un-allowlisted `git fetch`). Skip with --no-fetch / PREPR_NO_FETCH=1,
+# or when there's no 'origin' remote. Fetch failure is non-fatal (offline, etc.).
+if [[ "${1:-}" == "--no-fetch" ]]; then
+	shift
+elif [[ -n "${PREPR_NO_FETCH:-}" ]]; then
+	:
+elif git remote get-url origin >/dev/null 2>&1; then
+	git fetch --quiet origin 2>/dev/null || echo "branch-stats: warning: git fetch origin failed (continuing with cached refs)" >&2
+fi
+
 # --- Resolve target branch -------------------------------------------------
 TARGET="${1:-}"
 if [[ -z "$TARGET" ]]; then

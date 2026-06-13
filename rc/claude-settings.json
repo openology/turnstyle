@@ -6,7 +6,7 @@
 			"Bash(/home/user0/.claude/skills/pre-pr-check/scripts/run-precommit.sh:*)"
 		]
 	},
-	"model": "sonnet",
+  "model": "claude-fable-5[1m]",
 	"hooks": {
 		"SessionStart": [
 			{
@@ -34,7 +34,8 @@
 		"command": "jq -r '.model.display_name'"
 	},
 	"enabledPlugins": {
-		"rust-analyzer-lsp@claude-plugins-official": true
+    "rust-analyzer-lsp@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true
 	},
 	"theme": "dark-ansi"
 }
