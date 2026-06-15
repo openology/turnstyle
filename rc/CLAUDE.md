@@ -33,6 +33,9 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * **general-purpose** subagents writing code or making architectural decisions: use parent model ("opus" or "sonnet" or other)
 * **Plan** subagents:  use parent model ("opus" or "sonnet" or other; architectural reasoning)
 
+## Memory
+* **Do not create, update, or delete persistent memories without prompting me first.** When you believe something is worth remembering, say what and why, and ask before writing it. This applies to the file-based auto-memory (the per-project `memory/` directory and its `MEMORY.md` index) and to any other durable store.
+
 ## Commit Message Style
 * **Subject line:** Imperative mood, ≤72 chars, describes *what* changes. No period at the end.
 * **Body:** Optional. Include only when the *why* is non-obvious. Default limit is 1–3 lines. If you believe a change genuinely warrants 4 or more body lines without splitting into multiple commits, show the user the draft message and ask for confirmation before creating the commit.
@@ -42,10 +45,16 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 ## Workflow & Execution
 * **Git Detached HEAD:** Outside `/tmp/`, a detached HEAD is fine — edit and commit normally. Under `/tmp/` (ephemeral; detached-HEAD commits have no branch ref and are easily lost on cleanup), do not commit while detached: suggest a branch name and wait for the user to create the branch first. Editing is always allowed; only committing is gated.
 * **Iterative Commits:** Unless project rules (project `CLAUDE.md`, `.cursor/rules/`, or similar) explicitly prohibit the agent from making commits, create a local `git commit` after each logical step of a multi-step plan completes (e.g., each step of a task-list plan), resolving any pre-commit hook failures before moving on. Do not push without explicit confirmation.
+* **Never rewrite existing commits without explicit confirmation.** Do not `git commit --amend`, `rebase`, `reset`, squash, or force-push an existing commit unless I explicitly ask for it. The default is always a NEW commit on top. This holds *regardless of whether the commit looks local or unpushed* — you cannot assume it is unpushed (it may have been pushed in a nonstandard way, e.g. to a test remote), and even if it truly is local, rewriting is still my call to make, not yours. "One logical change per commit" governs how to structure *new* commits; it is not license to retroactively rewrite existing ones. Verifying HEAD via reflog only guards against clobbering another session's work — it is not consent to rewrite history.
 * **Commit-prohibited projects:** If project rules prohibit the agent from committing, still pause at every point where an iterative commit would otherwise happen, so the user can commit — unless the user explicitly directs you not to pause. When pausing: state that a commit point has been reached, offer to stage exactly the files belonging to that step (per **Session scope** and **Log Inclusion**), and show the commit message you would have used. Resume work once the user has committed or tells you to continue.
 * **One logical change per commit.** If two changes in the working tree don't share a single *why*, split them into separate commits even if they were made in the same session. "Unrelated fixes batched together" is the failure mode to avoid — including when catching up on commits at the end of a session.
 * **Session scope:** Only stage and commit files that you modified during the current session. Do not sweep up pre-existing working tree modifications that were already present (dirty) when the session started — those belong to whoever made them and must be committed separately with appropriate context.
 * **Log Inclusion:** Stage the current session's log file from `docs/user_inputs/` in every iterative commit unless the log filename contains the string `DISCARD` — those sessions are intentional throwaways and their logs should not be committed.
+
+## Worktrees & Global Scope
+* This machine keeps multiple git worktrees of the same repo checked out at once (e.g. an ephemeral `/tmp/...` scratch checkout plus the canonical `~/code_no_dropbox/...` checkout), each on a different branch. Work committed to one branch/worktree does NOT appear in the others until merged/cherry-picked — so a change made on an isolated scratch branch is effectively invisible everywhere else.
+* **General usability features must be implemented where all worktrees benefit — at a minimum on the shared/main branch, not on an isolated throwaway/scratch branch.** Before implementing such a feature, confirm with me which branch/worktree it should land in rather than assuming the current one.
+* When a change really belongs in a **truly global** location (the global `CLAUDE.md`, shared dotfiles/config, hooks, or a common library), prompt me about making it global instead of duplicating it per-worktree.
 
 ## User Input Logging
 
