@@ -29,10 +29,6 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * Conform to the **Google C++ Style Guide**.
 * Use `clang-format` before finalizing changes.
 
-## JSON Standards (including agent config files)
-If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.md`:
-* **Always use tabs (never spaces)**, consistent with biome formatting.
-
 ## Model Usage
 * **Explore** subagents: use model "sonnet" (read-only, pattern matching)
 * **claude-code-guide** subagents: use model "sonnet" (factual lookup)
