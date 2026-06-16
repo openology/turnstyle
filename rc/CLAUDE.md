@@ -5,6 +5,10 @@
 * *"Coherent"* when referring to edits means that the edits stand together and are understandable to a reader — they need not be complete or functional, just self-consistent. 
 * **Committing is not a separate approval gate.** Authorization to modify a file *is* authorization to commit that modification. A local, un-pushed commit is fully reversible (`reset`/`reflog`) and touches nothing outward-facing, so the harness defaults "commit or push only when the user asks" and "confirm hard-to-reverse / outward-facing actions first" apply to **push**, not to local commits. When a coherent unit of work is ready, commit it without asking. Only pushing requires explicit confirmation.
 
+## Tooling & Capabilities Restrictions
+- **Grep & Glob Tools Removed**: The standalone `Grep` and `Glob` tools are completely deprecated and unavailable in this environment. Do not attempt to invoke them.
+- **Code Searching**: Use standard shell commands via the `Bash` tool (such as `grep`, `ugrep`, or `find`) to search the codebase.
+
 
 ## Sensitive language
 Some repositories target features serving communities where language may be used differently by in-groups and out-groups.  Some of these communities even reclaim pejorative terms, but use of these terms can still be inflammatory out of context, and careless use of terms could cause reputational damage or direct financial liability.  An example that is not presently inflammatory is the use of "geek" or "nerd" by tech enthusiasts.  If a repository contains a `SENSITIVE_LANGUAGE` file, then do not refer to the contained terms or concepts in files that might be checked in without checking with me first.  Even when placing these terms in files that you do not expect to be checked in, use the recommended terms or use abstract, general, and politically correct language, or ask for clarification or guidance.  The following are examples of file contents showing a fictional `<sensitive terms list> -> <acceptable terms list>` that could be in a `SENSITIVE_LANGUAGE` file.
