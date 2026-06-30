@@ -61,7 +61,16 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * **Resolve pre-commit hook failures** before moving on to the next change.
 * **Include the session log.** Unless the project keeps `docs/user_inputs/` untracked (or its rules say otherwise), stage the current session's log file from `docs/user_inputs/` in every iterative commit — except when the filename contains `DISCARD` (intentional throwaways, never committed).
 * **Commit on the current worktree's branch** by default — do not switch, duplicate, or cherry-pick onto another branch yourself. See **Commit in the current worktree's branch by default** under *Worktrees & Global Scope* for the full rule and the one-line heads-up you owe me.
-* **Git detached HEAD:** Outside `/tmp/`, a detached HEAD is fine — edit and commit normally. Under `/tmp/` (ephemeral; detached-HEAD commits have no branch ref and are easily lost on cleanup), do not commit while detached: suggest a branch name and wait for the user to create the branch first. Editing is always allowed; only committing is gated.
+* **Git detached HEAD:** Outside `/tmp/`, a detached HEAD is fine — edit and commit normally. Under `/tmp/` (ephemeral; detached-HEAD commits have no branch ref and are easily lost on cleanup), still commit the work as normal — do not withhold the commit — but immediately afterward warn me conspicuously to create a branch so the commit isn't lost. Make the warning impossible to miss: emit a multi-line banner including the current commit SHA and a suggested branch name, e.g.
+
+  ```
+  ╔══════════════════════════════════════════════════════════════╗
+  ║  ⚠  DETACHED HEAD under /tmp/ — COMMIT NOT ON ANY BRANCH      ║
+  ║  Commit <SHA> will be lost on cleanup / checkout.            ║
+  ║  Create a branch now to keep it:                            ║
+  ║      git branch <suggested-name> <SHA>                      ║
+  ╚══════════════════════════════════════════════════════════════╝
+  ```
 * **Never rewrite existing commits without explicit confirmation.** Do not `git commit --amend`, `rebase`, `reset`, squash, or force-push an existing commit unless I explicitly ask for it. The default is always a NEW commit on top. This holds *regardless of whether the commit looks local or unpushed* — you cannot assume it is unpushed (it may have been pushed in a nonstandard way, e.g. to a test remote), and even if it truly is local, rewriting is still my call to make, not yours. "One logical change per commit" governs how to structure *new* commits; it is not license to retroactively rewrite existing ones. Verifying HEAD via reflog only guards against clobbering another session's work — it is not consent to rewrite history.
 * **Do not push without explicit confirmation.**
 
