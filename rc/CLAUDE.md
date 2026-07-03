@@ -74,6 +74,12 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * **Never rewrite existing commits without explicit confirmation.** Do not `git commit --amend`, `rebase`, `reset`, squash, or force-push an existing commit unless I explicitly ask for it. The default is always a NEW commit on top. This holds *regardless of whether the commit looks local or unpushed* — you cannot assume it is unpushed (it may have been pushed in a nonstandard way, e.g. to a test remote), and even if it truly is local, rewriting is still my call to make, not yours. "One logical change per commit" governs how to structure *new* commits; it is not license to retroactively rewrite existing ones. Verifying HEAD via reflog only guards against clobbering another session's work — it is not consent to rewrite history.
 * **Do not push without explicit confirmation.**
 
+### WIP commits
+A `WIP` subject prefix trips a guard that blocks the commit from being pushed (verified at push time). Use it deliberately:
+* **Do use `WIP` for a defective commit that must be amended.** When a commit is broken or wrong and the plan is to fix it by amending, prefixing its subject with `WIP` is appropriate — the guard then holds it back from being pushed until it is corrected, so a known-bad commit cannot escape.
+* **Do not use `WIP` for a commit whose message you intend to keep** — even when the functionality is still in progress. `WIP` marks a commit destined to be reworked/amended, not a real commit you want to preserve; keeping a `WIP` prefix would only block a commit you actually want pushed. For genuine work that is simply unfinished, put `(in-progress)` (or similar) in the message instead, so it reads as unfinished without tripping the `WIP` push guard.
+* **Always confirm understanding when you create a `WIP` commit.** In every case where you make a `WIP` commit, tell me you have done so and confirm I understand it is held back from pushing (and, where relevant, that it is meant to be amended).
+
 ### Special cases
 * **Commit-prohibited projects:** If project rules prohibit the agent from committing, still pause at every point where an iterative commit would otherwise happen, so the user can commit — unless the user explicitly directs you not to pause. When pausing: state that a commit point has been reached, offer to stage exactly the files belonging to that step (per **Session scope** and **Include the session log**), and show the commit message you would have used. Resume work once the user has committed or tells you to continue.
 
