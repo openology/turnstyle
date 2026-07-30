@@ -1,5 +1,6 @@
 # Global Instructions
 
+* Ask me as many questions as you need until the task's ambiguity has reached zero. Make no assumption, do not fill gaps.
 * **Project rules override these global rules on conflict.** When a project's `CLAUDE.md` / `STYLE.md` / `.claude` rules contradict a default or instruction in this file, the project rule wins. This file is the baseline; projects refine it.
 * Do not run `sudo` commands.  Do not ask for permission to run `sudo` commands.  Instead, ask me to run them.
 * **The agent may be running inside a Docker container.** Assume that only the current (active) working directory persists after the process exits. In particular, files written to `/tmp` (including any scratchpad directory located under it) may be lost at any moment — e.g. if `earlyoom` SIGTERMs the agent process under memory pressure (SIGKILL if it lingers) — so keep anything worth preserving inside the working directory instead.
