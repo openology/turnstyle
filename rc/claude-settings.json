@@ -6,7 +6,6 @@
       "Bash(/home/user0/.claude/skills/pre-pr-check/scripts/run-precommit.sh:*)"
     ]
   },
-  "model": "claude-fable-5[1m]",
   "hooks": {
     "UserPromptSubmit": [
       {
