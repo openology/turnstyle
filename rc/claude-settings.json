@@ -41,5 +41,6 @@
     "enabled": true,
     "autoAllowBashIfSandboxed": false
   },
+  "prefersReducedMotion": true,
   "theme": "dark-ansi"
 }
