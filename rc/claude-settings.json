@@ -1,45 +1,45 @@
 {
-	"sandbox": {
-		"enabled": true,
-		"autoAllowBashIfSandboxed": false
-	},
-	"permissions": {
-		"allow": [
-			"Bash(mkdir -p docs/user_inputs)",
-			"Bash(/home/user0/.claude/skills/pre-pr-check/scripts/collect.sh:*)",
-			"Bash(/home/user0/.claude/skills/pre-pr-check/scripts/run-precommit.sh:*)"
-		]
-	},
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p docs/user_inputs)",
+      "Bash(/home/user0/.claude/skills/pre-pr-check/scripts/collect.sh:*)",
+      "Bash(/home/user0/.claude/skills/pre-pr-check/scripts/run-precommit.sh:*)"
+    ]
+  },
   "model": "claude-fable-5[1m]",
-	"hooks": {
-		"SessionStart": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "python3 /home/user0/.claude/hooks/session_start.py"
-					}
-				]
-			}
-		],
-		"UserPromptSubmit": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "python3 /home/user0/.claude/hooks/log_user_input.py"
-					}
-				]
-			}
-		]
-	},
-	"statusLine": {
-		"type": "command",
-		"command": "jq -r '.model.display_name'"
-	},
-	"enabledPlugins": {
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/user0/.claude/hooks/log_user_input.py"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 /home/user0/.claude/hooks/session_start.py"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "jq -r '.model.display_name'"
+  },
+  "enabledPlugins": {
     "rust-analyzer-lsp@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true
-	},
-	"theme": "dark-ansi"
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false
+  },
+  "theme": "dark-ansi"
 }
