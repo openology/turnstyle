@@ -116,6 +116,9 @@ A `WIP` marker in the commit subject trips a guard that blocks the commit from b
 
 The `UserPromptSubmit` hook appends every input to the project log in `docs/user_inputs/`.
 On `/rename`, the hook duplicates the log to a name-based file in `docs/user_inputs/` and routes future inputs there.
+When a session is resumed from a different worktree or repository, the hook copies the
+log into the current project's `docs/user_inputs/` under the same filename and continues
+there, leaving the previous copy frozen; it announces the new path when it does so.
 
 Before responding to any user input:
 
