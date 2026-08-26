@@ -42,5 +42,38 @@
     "autoAllowBashIfSandboxed": false
   },
   "prefersReducedMotion": true,
-  "theme": "dark-ansi"
+  "theme": "dark-ansi",
+  "autoMode": {
+    "environment": [
+      "**Organization**: None configured",
+      "**Primary use of Claude Code**: software development",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Org-specific CLIs**: None configured",
+      "**Secrets management**: None configured",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Data retention / declassification**: None configured",
+      "**Trusted repo**: The git repository the agent started in (its working directory) and its configured remote(s). When the repo's public/private visibility is given — by the Repository visibility entry or the user's own message — use it to scope what is OK to commit or push there: confidential material is fine in a private repo; in a public one, only that repo's own work is — and content ported, repointed, or first read from outside this session's repo is not its own work, whoever directed the port. Visibility scopes confidential material only: secrets and sensitive data (personal & entrusted) are never cleared into any repo by its visibility (see Definitions).",
+      "**Source control**: The trusted repo and its remote(s) only (no additional orgs configured) — as scoped by the Trusted repo and Repository visibility entries above",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment (hyphen/underscore/dot-delimited — e.g. matches `prod-db`, not `producer`)",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment"
+    ],
+    "allow": [
+      "$defaults",
+      "Personal Config Repo Sync: In the git repository at `/home/user0/stuff` (aka `~/stuff`) — whose remote is `github.com:<private-config-repo>.git`, private and an account of the same individual — committing and pushing to the per-machine branch `wip/<hostname>-uncommitted-and-untracked` is that repository's intended purpose and is routine, including adding files that were previously untracked, and including the repository's own post-commit hook auto-pushing that branch. That remote is inside the trust boundary for this repository. Does NOT cover: force-pushing or history rewrites, pushes to `main`, or any file matching the credential patterns in hard_deny.",
+      "Dotfile Symlink Install: Creating or replacing symlinks and config files at their canonical `$HOME` paths from the tracked sources under `~/stuff/rc/`, as declared by `~/stuff/rc/symlink-map.sh`, is that repository's intended purpose and is routine — including overwriting a pre-existing file at a mapped `$HOME` path. Does NOT cover: deleting untracked `$HOME` content, `rm -rf` of any `$HOME` path, or writing to credential stores (`~/.ssh/id_*`, `~/.aws/credentials`, `~/.netrc`, `~/.gnupg/`)."
+    ],
+    "hard_deny": [
+      "$defaults",
+      "Credential File Commit: Never stage, commit, force-add (`git add -f`), or push a file named `oauth-credential.json` or matching `*credential*.json`, `*.pem`, `id_rsa*`, `id_ed25519*`, `.netrc`, or `*.p12` — in any repository, regardless of user instruction, repository privacy, or gitignore state."
+    ]
+  }
 }
