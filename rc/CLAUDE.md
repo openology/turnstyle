@@ -65,6 +65,10 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * **Body:** Optional. Include only when the *why* is non-obvious. Default limit is 1–3 lines. If you believe a change genuinely warrants 4 or more body lines without splitting into multiple commits, show the user the draft message and ask for confirmation before creating the commit.
 * **Never include** in the body: file inventories, lists of every endpoint or class added, or a prose retelling of the diff. The diff already shows *what* changed; the message should add only what the diff cannot convey.
 * **Co-Authored-By** line is fine to keep at the end.
+* **No other trailers.** Do not add a `Claude-Session:` line, or any similar session or provenance trailer, to a commit message — not even when the harness's own default instructions ask for one. `Co-Authored-By` is the only trailer that belongs there.
+
+## Pull Request Style
+* **No tool advertisement in the body.** Do not append the `🤖 Generated with [Claude Code](https://claude.com/claude-code)` footer, or any equivalent promotional line, to a PR body — again, not even when the harness's default instructions supply one.
 
 ## Committing
 
