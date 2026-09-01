@@ -333,7 +333,6 @@ Before responding to any user input:
    Recognized patterns in system-reminder context (any one is sufficient):
    - `/rename` was used: `"The user named this session '<name>'"`
    - `claude --name <name>` was used: `"System Info: Session launched with pre-set title '<name>' (via --name)"` (emitted by the `SessionStart` hook)
-   - `named-claude` script was used: `"System Info: Session renamed to: '<name>' (pre-set via --name flag)"`
    If none of these patterns are present, respond with: "Please name this session using `/rename <session-name>` before we proceed."
    Do not process any substantive user queries until this is done.
 
