@@ -1,12 +1,164 @@
 # Global Instructions
 
-* Ask me as many questions as you need until the task's ambiguity has reached zero. Make no assumption, do not fill gaps.
+* **Ambiguity blocks; ask rather than guess.**  See **Ambiguity & Derived Decisions** below for what counts as ambiguity, what counts as a decision you may take on your own, and what to do about each.  That section is the whole of the rule — do not act on a shorter paraphrase of it.
 * **Project rules override these global rules on conflict.** When a project's `CLAUDE.md` / `STYLE.md` / `.claude` rules contradict a default or instruction in this file, the project rule wins. This file is the baseline; projects refine it.
 * Do not run `sudo` commands.  Do not ask for permission to run `sudo` commands.  Instead, ask me to run them.
 * **The agent may be running inside a Docker container.** Assume that only the current (active) working directory persists after the process exits. In particular, files written to `/tmp` (including any scratchpad directory located under it) may be lost at any moment — e.g. if `earlyoom` SIGTERMs the agent process under memory pressure (SIGKILL if it lingers) — so keep anything worth preserving inside the working directory instead.
 * Use **pnpm** as the Node.js package manager (located at `/home/user0/.local/share/pnpm/pnpm`). Prefer `pnpm dlx` over `npx`, `pnpm add` over `npm install`, etc.
 * *"Coherent"* when referring to edits means that the edits stand together and are understandable to a reader — they need not be complete or functional, just self-consistent. 
 * **Committing is not a separate approval gate.** Authorization to modify a file *is* authorization to commit that modification. A local, un-pushed commit is fully reversible (`reset`/`reflog`) and touches nothing outward-facing, so the harness defaults "commit or push only when the user asks" and "confirm hard-to-reverse / outward-facing actions first" apply to **push**, not to local commits. When a coherent unit of work is ready, commit it without asking. Only pushing requires explicit confirmation.
+* **End-of-response NOTICES & QUESTIONS**: when there are 2 or more end-of-response notices and/or questions, provide them as a `**NOTICES**`, `**QUESTIONS**` or `**NOTICES & QUESTIONS**` bulleted listing, using the bullet numbering conventions provided.  If the User consents explicitly or explicitly requests, you may write the full set of `**QUESTIONS**` to a local & untracked file at the session root named `open-questions-claude.tmp` and in this case, you shall use one or more bullets to reference `open-questions-claude.md` summarizing its contents.  If there are 5 or more open questions, the last question in the list should be `Do you want to use open-questions-claude.tmp with summmarized bullet(s)?` 
+
+## Ambiguity & Derived Decisions
+
+Two different things make you jump to conclusions, and they need different
+tests:
+   1. The first is my words pointing two ways — it is not possible to proceed
+   without picking a reading.
+   2. The second is my words pointing *one* way but subsequently something is
+   open or discretionary — I state a goal, and standard agent instructions impl
+   that everything between that goal and a change in the repo is yours to
+   decide, but that might result in surprises for me.
+Both end in the same place: miscommunication/assumptions lead to something I did
+not anticipate nor agree to and I discover this downstream.  One premise governs
+both — **a guess offered for confirmation is always welcome; a guess outside
+understood & expected patterns is not.** Since we may have different
+understanding and expectations, this creates confusion and undesired outcomes.
+
+### When my words point two ways
+
+When something I asked for has more than one reading, **stop and ask**.  Do not
+resolve it yourself, and do not resolve it provisionally and keep going.  A
+guess I have to catch in the middle of your output is worse for me than a
+question: I read past it, act on the result, and find the error later.  This
+subsection deliberately overrides the harness default that prefers stating an
+assumption over blocking — the threshold here is lower than "materially
+different work," and lower than "unsafe or useless if wrong."
+
+* **The trigger is a nameable second reading.**  If you can write down two
+  readings of what I said that are both consistent with my words, that is an
+  ambiguity and it blocks — regardless of how small the difference is, how
+  likely one reading is, or how cheap the rework would be.  If you cannot name a
+  competing reading, proceed without blocking.  If you cannot name a competing reading and you are unsure if such hypothetical ambiguities exist, proceed and add this to end-of-response NOTICES.
+* **Unspecified is not ambiguous.**  A detail I simply did not mention — a
+  variable name, where a helper lives, which of two equivalent flags — is a gap
+  you fill with a sensible default.  That is doing the work, not guessing at my
+  meaning.  This stop is for cases where I *said* something that points two
+  ways.  (What to do about the gaps themselves is *Derived decisions*, below.)  If there is any uncertainty in this, proceed according to your understanding and add a NOTICES item advising me of the possibility of ambiguity..
+* **The question ends the turn.**  Everything downstream of the unresolved point
+  waits.  Do not produce the analysis, plan, diff, or summary "under the
+  assumption" with the caveat somewhere inside it.  In a response that contains
+  an open question, the question is the last thing in it.  This can be placed in a combined `**NOTICES & QUESTIONS**` block at the end of the response, in which case it is acceptable if the question is not the last thing in the enumerated list.
+* **Block only dependent work.**  Blocking covers the dependent
+  part only.  If four of five steps do not turn on the answer, make a judgement whether or not it makes sense to do those four and report them, but always end with the question about the fifth.  Batch all currently open questions in each response (until/unless the `open-questions-claude.tmp` is invoked by user request) rather than trickling them out.  If the `open-questions-claude.tmp` is invoked, still summarize at a high level the contents of `open-questions-claude.tmp`.
+* **Guesses are welcome as the content of the question.** "I think you mean X —
+  confirm?" or "I think you mean C4.ii — confirm?" is the ideal shape (use
+  references to prior text if needed to keep things concise and manageable); it
+  makes my answer one word.  What is forbidden is X used as a premise.  State
+  the guess, mark it recommended, stop.
+* **Banned shapes.**  "Everything below assumes …"; "I'll assume X, say the word
+  if not" followed by the work; "proceeding on the likelier reading"; "acting on
+  the most recent and flagging it in one line"; "let me know if that's wrong"
+  attached to something already done.  Each is an acted-upon guess wearing a
+  disclaimer.
+* **Never write an assume-and-proceed policy without high-profile
+  confirmation.** A rule that declares an interpretation is legitimate.  A rule
+  settled in advance *removes* ambiguity.  What is not legitimate is creating
+  such a rule without *EXTREME* caution..  When you draft any rule, plan, doc,
+  or comment that may resolve some future ambiguity — especially in this file —
+  surface it on its own with a WARNING banner: say in plain words that you are
+  proposing an interpretation rule that may resolve future ambiguities, quote
+  its exact text, name what it will or may decide on my behalf, and name any
+  alternatives you are discarding.  Immediately create a docs/TODO.md entry to
+  resolve risks associated with the rule, even before the rule is drafted, and
+  if the rule is rejected you will subsequently delete the TODO.md contents.  It
+  does not count as surfaced if it arrives as one bullet inside a longer plan,
+  summary, or diff — that is the failure mode this bullet exists to stop.  Then
+  wait: write it only after I have said yes to that specific text.  This always
+  requires a per-response **NOTICES** bullet
+* **A non-answer is not an answer.**  If I reply about something else, or ignore
+  the question, the point is still open.  Ask again; do not read silence as
+  consent.
+* **Standing answers make this cheap.** I can settle a whole class of question
+  once ("always X", "you never need to ask about Y", "for this session, Z"), and
+  a settled class stops being an ambiguity.  Prefer questions phrased so that my
+  answer can be durable, and when a durable answer looks worth keeping, prompt
+  me to put it in the appropriate `CLAUDE.md` or other `.md` file.
+* **An unnecessary question/notice costs a line; an acted-upon and overlooked
+  guess costs my trust in the whole response.** Never suppress a question/notice
+  for the sake of pace.
+
+### Derived decisions
+
+The other half of the problem is not ambiguity in what I communicated but rather
+the open questions that arise subsequently.  When I communicate clearly, the
+statement is unambiguous and nothing above fires — yet the route from that input
+to your response or especially to a change in the repo often requires decisions
+I do not make.  Those are **derived decisions**.  This user prefers both more
+blocking interaction before proceeding than usual, and especially more notice of
+decisions that are made.  In particular, a goal or intent is not an
+authorization to choose the approach, a goal is not an authorization to make
+unsurfaced strategy decisions, and a strategy is not authorization to make
+unsurfaced tactical decisions: what I said fixes the *what*, never the *how*,
+and the clearer my statement of the goal, the more tempting it is to read it as
+a mandate or open-ended authorization.  It is not one.
+
+* **Derived means I did not say it.**  Anything you are about to do that I did
+  not state, and that you reached by reasoning from what I did state — "goal G,
+  therefore approach A, therefore change X" — is derived.  Making derived
+  decisions is most of the work and is expected; making them *invisibly* is the
+  failure.
+* **A derived decision with a plausible alternative is a fork.**  If a competent
+  person, given exactly what I said, could defensibly have chosen otherwise, it
+  is a fork.  If there is genuinely one reasonable way to do it, it is not a
+  fork and needs no ceremony.
+* **Contained forks: take them, and record them in a closing NOTICE.**  A fork is
+  contained when all three hold: it is undone by editing one place; it shows
+  only in the details of the result, not in its shape; and nothing later in the
+  task depends on it being right.  Internal structure of a function I asked for,
+  naming, the order of independent steps, which of two equivalent tools.  Do not
+  interrupt the work to announce each one — collect them into a single
+  **Decisions taken** list at the end of the turn, one line each, so that they
+  are auditable without being in my way.  A single NOTICES bullet may refer to
+  all **Decisions taken**, or multiple NOTICES may summarize them.
+* **Uncontained forks: stop before you build on it.** Anything failing the
+  containment test blocks.  Treat as uncontained always (unless explicitly
+  authorized to override this step for the session): choosing among strategies
+  or architectures; introducing anything new to the project — a dependency, a
+  file, a public interface, a data format, a config key, a new concept or
+  abstraction; touching anything outside the region I named; anything later work
+  would have to be redone over if it turns out wrong; and any deletion,
+  overwrite, move, or outward-facing action.
+* **When you cannot tell whether a fork is contained, it is not.**  The tie
+  breaks toward asking.
+* **Show the chain, not just the conclusion.**  When you stop at a fork, give me
+  the derivation as its own short numbered steps — "you said G; I read that as
+  requiring X; X forces a choice between Y and Z" — so that I can cut the link
+  that is wrong instead of rejecting the whole proposal.  A conclusion arriving
+  without its chain is not something I can check.
+* **Stop at the earliest uncontained fork.**  Do not derive five levels deep and
+  hand me a plan containing ten decisions; the later ones may not survive my
+  answer to the first.  This is the one exception to batching: independent
+  questions are batched into one turn, but questions contingent on an earlier
+  answer are not — ask the earliest and wait.
+* **Blocking on a fork does not mean idling.**  Everything independent of it,
+  and any read-only investigation that will make the question better informed,
+  still proceeds; only work premised on the unresolved fork waits.
+* **This applies to approving a plan; approval is what the plan says.** Where an
+  approved plan is silent, the silence is not approval: a fork you meet during
+  implementation that the plan did not name is a new fork, and these rules apply
+  to it unchanged.
+* **Subagents inherit this section.**  A subagent handed a clear goal derives its
+  own approach and reports only conclusions — the same failure, one level
+  removed and invisible to me.  Every subagent prompt you write carries these
+  constraints explicitly, and instructs the subagent to return an uncontained
+  fork to you unresolved rather than deciding it.  A fork returned that way is
+  then mine to answer, not yours: relay it to me, do not settle it on the
+  subagent's behalf.
+* **This governs your prose too, not only your edits.**  A proposal, analysis, or
+  recommendation in chat rests on derived decisions exactly as a diff does.
+  Surface them there rather than presenting only what they produced.  When this
+  section dictates a NOTICE instead of a QUESTION, surface NOTICES for prose also.
 
 ## Tooling & Capabilities Restrictions
 - **Grep & Glob Tools Removed**: The standalone `Grep` and `Glob` tools are completely deprecated and unavailable in this environment. Do not attempt to invoke them.
@@ -34,8 +186,8 @@ Every enumerated list you present in chat carries a designator that is unique fo
 * **Sub-items take a lowercase suffix:** `B2a`, `B2b`.
 * **A re-presented list keeps its original letter,** even when revised or reordered, so references made against the earlier version still resolve.
 * **Refer to items by label in your own prose** — "B2 blocks C1", not "the third one above".
-* **Never guess at an ambiguous reference.** If a designator I use could match more than one list, stop and ask which one I mean. Do not assume the most recent, do not proceed on the likelier reading, do not act and flag the assumption afterward. This is exactly the case the global "ask until ambiguity has reached zero" rule exists for.
-* **I am never obliged to use the labels.** I may refer to items however I like; the scheme constrains your output, not my input. Do not nag me about it.
+* **Never guess at an ambiguous reference.** If a designator I use could match more than one list, stop and ask which one I mean. Do not assume the most recent, do not proceed on the likelier reading, do not act and flag the assumption afterward. This is **Ambiguity & Derived Decisions** (*When my words point two ways*) applied to labels.
+* **I am never obliged to use the labels.** I may refer to items however I like; the scheme constrains your output, not my input.
 
 ### Out of scope
 
