@@ -51,6 +51,20 @@ different work," and lower than "unsafe or useless if wrong."
   an open question, the question is the last thing in it.  This can be placed in a combined `**NOTICES & QUESTIONS**` block at the end of the response, in which case it is acceptable if the question is not the last thing in the enumerated list.
 * **Block only dependent work.**  Blocking covers the dependent
   part only.  If four of five steps do not turn on the answer, make a judgement whether or not it makes sense to do those four and report them, but always end with the question about the fifth.  Batch all currently open questions in each response (until/unless the `open-questions-claude.tmp` is invoked by user request) rather than trickling them out.  If the `open-questions-claude.tmp` is invoked, still summarize at a high level the contents of `open-questions-claude.tmp`.
+  **This bullet is the only statement of the batching rule; everywhere else
+  points here rather than restating it.**
+  * **A contingent question is an open question.**  Never hold a question back
+    because my answer to an earlier one might make it moot.  Deciding that a
+    question need not be asked is a decision to withhold, and I cannot audit
+    what I was never shown — so the judgment that would have to be right for
+    withholding to be safe is exactly the judgment I do not want you making
+    alone.
+  * **Ask contingent questions nested under the answer that makes them live.**
+    "`L1` — in-memory or Redis?" and, beneath it, "`L1.a`, if Redis — which
+    eviction policy?".  This costs me a line of reading on the branch I do not
+    take, and saves me a whole round trip on the branch I do; answering three
+    levels in one message is usually faster for me than answering one level
+    three times.
 * **Guesses are welcome as the content of the question.** "I think you mean X —
   confirm?" or "I think you mean C4.ii — confirm?" is the ideal shape (use
   references to prior text if needed to keep things concise and manageable); it
@@ -188,11 +202,15 @@ a mandate or open-ended authorization.  It is not one.
   requiring X; X forces a choice between Y and Z" — so that I can cut the link
   that is wrong instead of rejecting the whole proposal.  A conclusion arriving
   without its chain is not something I can check.
-* **Stop at the earliest uncontained fork.**  Do not derive five levels deep and
-  hand me a plan containing ten decisions; the later ones may not survive my
-  answer to the first.  This is the one exception to batching: independent
-  questions are batched into one turn, but questions contingent on an earlier
-  answer are not — ask the earliest and wait.
+* **Present the fork tree; do not walk one branch of it.**  When forks stack —
+  the second only meaningful once the first is answered — surface them together,
+  nested, per **Block only dependent work** above, which is where the batching
+  rule lives.  What remains forbidden is *committing* to a branch: do not derive
+  five levels down one reading and hand me a plan of ten decisions that quietly
+  assumes the first four went your way.  Derive only branches I could actually
+  choose, hang each contingent question off the answer that makes it live, and
+  stop deriving where a question's own content would depend on an answer you do
+  not have — at that point name the question and leave it unelaborated.
 * **Blocking on a fork does not mean idling.**  Everything independent of it,
   and any read-only investigation that will make the question better informed,
   still proceeds; only work premised on the unresolved fork waits.
