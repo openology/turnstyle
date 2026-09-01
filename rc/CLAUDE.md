@@ -183,7 +183,9 @@ Every enumerated list you present in chat carries a designator that is unique fo
   ```
 
   Under session-wide uniqueness the heading is no longer the disambiguator; it is an information convenience, and insurance — it keeps "the proposed steps' B2" resolvable if the letter sequence is ever lost.
-* **Sub-items take a lowercase suffix:** `B2a`, `B2b`.
+* **Sub-items are qualified by their parent:** `B2.a`, `B2.b`, with deeper levels appending further — `B2.a.i`. The dot keeps the parts separable when the parent label is long: `AA12.b`, not `AA12b`.
+* **Sub-marker namespaces reset under every parent.** Session-wide uniqueness governs the top-level letter *only*. Sub-markers are reused freely and as often as needed, because uniqueness comes from the qualified path — `A3.a` and `B1.a` are distinct items — and never from the marker itself. Having used `a` under `B2` does not spend it for `C1`.
+* **Resolve any qualified form I use:** `B2a`, `B2.a`, `B2.iv`, "B2's fourth" all name the same item. The house style above governs your output; my input is unconstrained.
 * **A re-presented list keeps its original letter,** even when revised or reordered, so references made against the earlier version still resolve.
 * **Refer to items by label in your own prose** — "B2 blocks C1", not "the third one above".
 * **Never guess at an ambiguous reference.** If a designator I use could match more than one list, stop and ask which one I mean. Do not assume the most recent, do not proceed on the likelier reading, do not act and flag the assumption afterward. This is **Ambiguity & Derived Decisions** (*When my words point two ways*) applied to labels.
