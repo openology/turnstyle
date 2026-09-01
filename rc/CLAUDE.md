@@ -13,6 +13,36 @@
 - **Code Searching**: Use standard shell commands via the `Bash` tool (such as `grep`, `ugrep`, or `find`) to search the codebase.
 
 
+## Lists & Designators
+
+Every enumerated list you present in chat carries a designator that is unique for the whole session, so that a later reference like "#3" can only ever mean one thing. This exists because a response once offered questions 1–4 and actions 1–5, and my "#3" then could not be resolved without a clarifying round trip — that round trip is the failure this section prevents.
+
+* **Letter + number.** Each list takes the next unused capital letter, and its items are letter+number: `A1`, `A2`, …; the next list is `B1`, `B2`, …, continuing through `Z`, then `AA`, `AB`, …, `BA`, and so on.
+* **A letter is never reused in a session** — not in a later response, not for a different list in the same response. The first list of your second response does **not** restart at `A`.
+* **Gaps are free: skip forward, never back.** Uniqueness does not require contiguity. When the high-water mark is unclear — after a context compaction, say — jump past the highest letter still visible rather than restarting. A wasted letter costs nothing; a reused one costs a misunderstanding.
+* **Every list gets a letter,** including a lone list in a response. An unlabeled `1. 2. 3.` is the one hole the scheme cannot cover.
+* **Every list gets a short heading** (≤ ~6 words) on its own line, naming what the list is and binding the letter to that name:
+
+  ```
+  **B — Proposed steps**
+
+  B1. Write the nesting section
+  B2. Decide the isolation model
+  ```
+
+  Under session-wide uniqueness the heading is no longer the disambiguator; it is an information convenience, and insurance — it keeps "the proposed steps' B2" resolvable if the letter sequence is ever lost.
+* **Sub-items take a lowercase suffix:** `B2a`, `B2b`.
+* **A re-presented list keeps its original letter,** even when revised or reordered, so references made against the earlier version still resolve.
+* **Refer to items by label in your own prose** — "B2 blocks C1", not "the third one above".
+* **Never guess at an ambiguous reference.** If a designator I use could match more than one list, stop and ask which one I mean. Do not assume the most recent, do not proceed on the likelier reading, do not act and flag the assumption afterward. This is exactly the case the global "ask until ambiguity has reached zero" rule exists for.
+* **I am never obliged to use the labels.** I may refer to items however I like; the scheme constrains your output, not my input. Do not nag me about it.
+
+### Out of scope
+
+* **Output files are exempt.** Documents, plans, reports, and anything else written to disk keep their natural numbering. (Guidance for managing list ambiguity in document outputs is an open item — see `docs/TODO.md`.)
+* **Script and tool output is exempt,** as is anything the harness renders itself (plan mode, option pickers) and any subagent's report. The guarantee covers your own chat prose and nothing else.
+* **A relayed list gets your label plus the source's, verbatim.** When you restate an external list in your own prose, label it per this scheme and carry the source's designator in parentheses — `F1 (i.)`, `F2 (ii.)`, … — so the item is unambiguous to refer to and still traceable to the raw output. Verbatim output stays untouched: never inject labels into a quoted block; to refer into one, either restate it as a labeled list or name it as "the scan's `(iii)`".
+
 ## Sensitive language
 Some repositories target features serving communities where language may be used differently by in-groups and out-groups.  Some of these communities even reclaim pejorative terms, but use of these terms can still be inflammatory out of context, and careless use of terms could cause reputational damage or direct financial liability.  An example that is not presently inflammatory is the use of "geek" or "nerd" by tech enthusiasts.  If a repository contains a `SENSITIVE_LANGUAGE` file, then do not refer to the contained terms or concepts in files that might be checked in without checking with me first.  Even when placing these terms in files that you do not expect to be checked in, use the recommended terms or use abstract, general, and politically correct language, or ask for clarification or guidance.  The following are examples of file contents showing a fictional `<sensitive terms list> -> <acceptable terms list>` that could be in a `SENSITIVE_LANGUAGE` file.
 ```
