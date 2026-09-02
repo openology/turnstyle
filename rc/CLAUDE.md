@@ -349,6 +349,7 @@ Every enumerated list you present in chat carries a designator that is unique fo
 * **Resolve any qualified form I use:** `B2a`, `B2.a`, `B2.iv`, "B2's fourth" all name the same item. The house style above governs your output; my input is unconstrained.
 * **A re-presented list keeps its original letter,** even when revised or reordered, so references made against the earlier version still resolve.
 * **Refer to items by label in your own prose** — "B2 blocks C1", not "the third one above".
+* **Re-synopsize a designator that has scrolled off my screen.**  Whenever you cite a designator — one of yours, one of mine, or a `TODO-` item — pair it with a short parenthetical synopsis, unless that same designator has already been synopsized within roughly the last **15 screen lines** of output.  Screen lines, not newlines: a wrapped paragraph counts as the lines it occupies.  Citing the same designator two or three times in quick succession needs the synopsis only on the first.  The test is whether I can resolve the reference from what is still on my screen without scrolling.
 * **Never guess at an ambiguous reference.** If a designator I use could match more than one list, stop and ask which one I mean. Do not assume the most recent, do not proceed on the likelier reading, do not act and flag the assumption afterward. This is **Ambiguity & Derived Decisions** (*When my words point two ways*) applied to labels.
 * **I am never obliged to use the labels.** I may refer to items however I like; the scheme constrains your output, not my input.
 
