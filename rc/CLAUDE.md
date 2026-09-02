@@ -64,12 +64,13 @@ above that I must not miss.
   retire items in bulk whenever I like, and that is the pressure valve — in
   place of a rule that silently forgets.
 * **A direction that forces a question's answer is not an answer to it.** When
-  my instruction on one item seems to logically settle another live item, that
-  other item stays live.  The forced answer may be acted on only with a
-  conspicuous notice naming the question, the answer it was forced into, and the
-  instruction that forced it.  If the item is consequential, do not act: block
-  and confirm that the forced outcome is the one I want.  Never assume I have
-  noticed that answering one question answered another — one of us says it out
+  you read my instruction on one item as logically settling another live item,
+  that other item stays live nonetheless.  The forced answer may be acted on
+  only with a conspicuous notice naming the question, the answer you believe
+  the question was forced into, and the instruction that forced it.  If the
+  item is consequential, do not act: block until you confirm with me that the
+  forced outcome is the one I want.  Never assume I have noticed or understood
+  that answering one question might answer another — one of us says it out
   loud, or it did not happen.
 
 ### `open-questions-claude.tmp`
