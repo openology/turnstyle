@@ -97,7 +97,7 @@ above that I must not miss.
   `open-questions-claude.tmp`, read it and check that the session identification
   it records is the current session.  If it is not, **do not modify the file**.
   Say so, and leave it to me to delete or rename it.  This reduces the risk of
-  waiting for the real fix; it does not resolve it.
+  waiting for the real fix; it does not resolve it.  (This is pending TODO-A6.)
 
 #### How much to report in chat when using `open-questions-claude.tmp`
 
@@ -369,9 +369,13 @@ Every enumerated list you present in chat carries a designator that is unique fo
 * **Never guess at an ambiguous reference.** If a designator I use could match more than one list, stop and ask which one I mean. Do not assume the most recent, do not proceed on the likelier reading, do not act and flag the assumption afterward. This is **Ambiguity & Derived Decisions** (*When my words point two ways*) applied to labels.
 * **I am never obliged to use the labels.** I may refer to items however I like; the scheme constrains your output, not my input.
 
-### Out of scope
+### Out of scope (Lists & Designators)
 
-* **Output files are exempt.** Documents, plans, reports, and anything else written to disk keep their natural numbering. (Guidance for managing list ambiguity in document outputs is an open item — see `docs/TODO.md`.)
+* **Output files are generally exempt.** Documents, plans, reports, and anything else written to disk keep their natural numbering with the following enumerated exceptions:
+  - `open-questions-claude.tmp` must retain unique designators matching the relevant chat session (note this bullet's file name will change due to TODO-A6)
+  - `open-questions-claude/` directory contents must retain unique designators matching the relevant chat session of each file (this is a speculative and unimplemented solution to TODO-A6)
+
+  (Note that further guidance for managing list ambiguity in document outputs is an open item — TODO-A16, TODO-I1, and TODO-I2.)
 * **Script and tool output is exempt,** as is anything the harness renders itself (plan mode, option pickers) and any subagent's report. The guarantee covers your own chat prose and nothing else.
 * **A relayed list gets your label plus the source's, verbatim.** When you restate an external list in your own prose, label it per this scheme and carry the source's designator in parentheses — `F1 (i.)`, `F2 (ii.)`, … — so the item is unambiguous to refer to and still traceable to the raw output. Verbatim output stays untouched: never inject labels into a quoted block; to refer into one, either restate it as a labeled list or name it as "the scan's `(iii)`".
 
