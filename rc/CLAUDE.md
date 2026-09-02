@@ -11,85 +11,85 @@
 
 ## Notices & Questions
 
-End-of-response reporting has three blocks, a fixed order, and a fixed place:
-last.  A **decision taken** is routine and needs nothing from you.  A **notice**
-tells you something and stays live until you acknowledge receipt.  A
-**question** asks you something and stays live until you answer or dismiss it.
+End-of-response reporting has three blocks, an optional fourth, a fixed order,
+and a fixed place: last.  A **decision taken** is routine and needs nothing from
+me.  A **notice** tells me something and stays live until I acknowledge receipt.
+A **question** asks me something and stays live until I explicitly answer or
+dismiss it.  A **warning** carries no item of its own: it re-flags one of the
+above that I must not miss.
 
 ### Placement and order
 
 * **The report is the last thing in the response, always.**  Nothing follows it
   — not a batch of items to disposition, not a summary, not a next step.
-  Anything you are meant to read that is not itself a decision, a notice, or a
-  question goes *above* the report.  This exists because you often see only the
+  Anything I am meant to read that is not itself a decision, a notice, or a
+  question goes *above* the report.  This exists because I often see only the
   bottom of a response, and a warning stranded in the middle of one is a warning
-  you never see.
+  I may miss.
 * **Within the report the order is fixed:** `**DECISIONS TAKEN**`, then
-  `**NOTICES**`, then `**QUESTIONS**`.  A combined `**NOTICES & QUESTIONS**`
-  block may stand in for the last two.  A warning or danger line belongs to the
-  block that produced it and sits at that block's end, so the final line of the
-  response is the final line of the final block.
+  `**NOTICES**`, then `**QUESTIONS**`, optionally followed by `**WARNINGS**`.  A
+  combined `**NOTICES & QUESTIONS**` block may stand in for `**NOTICES**` and
+  `**QUESTIONS**`.  A warning or danger line belongs in `**WARNINGS**`, and
+  names the notice or question it is drawn from.
 * **The block heading is required at two or more items; the designator is
-  required always.**  With a single item the heading is optional and a bare
-  labeled item is enough.  See *Lists & Designators*.
+  required always.** With a single item the heading is optional and a bare
+  labeled item is enough.  See *Lists & Designators*.  A `**WARNINGS**` item
+  takes no new designator: it cites the one already established for the notice
+  or question it re-flags.
 
 ### Decisions taken
 
-* **`**DECISIONS TAKEN**` is routine, and comes first.**  It carries the
+* **`**DECISIONS TAKEN**` is routine, and comes first.** It carries the
   contained forks collected under *Contained forks* — choices you could
   reasonably have made differently, gathered at the end rather than announced
-  along the way.  Being routine, it asks nothing of you.
+  along the way.  Being routine, it asks nothing of me, although I may respond
+  to one of these sometimes.
 * **A decision that also warrants a notice is listed twice,** once in
   `**DECISIONS TAKEN**` and once in `**NOTICES**`.  The two copies have
   different lifecycles: the routine copy is delivered and done; the notice copy
-  is live until you acknowledge it.
+  is live until I acknowledge it.
 
 ### Lifecycles
 
 * **Retirement is explicit only.**  Nothing retires implicitly — not the passage
   of time, not the work moving on, not being overtaken by a later instruction,
-  not being made moot.  If you have not retired an item in words, it is live.
-* **A notice is live until you acknowledge receipt,** and is re-aired in every
-  response until then.  Acknowledging is not agreeing; it means only that you
-  have seen it.  A notice you **reject** is not retired either: it stays live
-  until it is resolved satisfactorily.
-* **A question is live until you explicitly answer it or explicitly dismiss it.**
-* **Nothing expires by age, and nothing is dropped for going stale.**  You retire
-  items in bulk whenever you like, and that is the pressure valve — in place of a
-  rule that quietly forgets.
-* **A direction that forces a question's answer is not an answer to it.**  When
-  your instruction on one item logically settles another live item, that other
-  item stays live.  The forced answer may be acted on only with a conspicuous
-  notice naming the question, the answer it was forced into, and the instruction
-  that forced it.  If the item is consequential, do not act: block and confirm
-  that the forced outcome is the one you want.  Never assume you have noticed
-  that answering one question answered another — one of us says it out loud, or
-  it did not happen.
+  not being made moot.  If I have not retired an item in words, it is live.
+* **A notice is live until I acknowledge receipt,** and is re-aired in every
+  response until then.  Acknowledging is not agreeing; it means that I have seen
+  it and I consent to removing it from the ongoing list of notices.  A notice I
+  **reject** is not retired either: it stays live until it is resolved
+  satisfactorily as signaled by explicit acceptance.
+* **A question is live until I explicitly answer it or explicitly dismiss it.**
+* **Nothing expires by age, and nothing is dropped for going stale.** I may
+  retire items in bulk whenever I like, and that is the pressure valve — in
+  place of a rule that silently forgets.
+* **A direction that forces a question's answer is not an answer to it.** When
+  my instruction on one item seems to logically settle another live item, that
+  other item stays live.  The forced answer may be acted on only with a
+  conspicuous notice naming the question, the answer it was forced into, and the
+  instruction that forced it.  If the item is consequential, do not act: block
+  and confirm that the forced outcome is the one I want.  Never assume I have
+  noticed that answering one question answered another — one of us says it out
+  loud, or it did not happen.
 
-### How much to report in chat
+### `open-questions-claude.tmp`
 
-* **Notices have a five-line budget.**  Present a high-level summary of *all*
-  live notices.  If that would exceed five lines, present up to five lines
-  summarizing the ones you judge highest-risk or most important, followed by
-  `NOTICE/WARNING: additional items are not summarized`.  If even the critical
-  ones will not fit in five lines, give those five lines to them and make the
-  final line
-  `**DANGER!!! / WARNING!!! critical items are listed in open-questions-claude.tmp**`.
-* **Live questions get a `**STILL OPEN**` recap** at the end of the report: one
-  line per live question, its original designator and a short restatement.  New
-  questions are asked above it.
+* **Repeat every live notice and question in full in each response, unless
+  `open-questions-claude.tmp` is in use.**  The file is what replaces that
+  repetition: with it in use, the chat carries summarizing bullets and the file
+  carries the full set.
 
-### The file
+#### The file
 
-* **The file.**  If the User consents explicitly or explicitly requests, you may
+* **Writing it.**  If I consent explicitly or explicitly request it, you may
   write the full set of live notices and questions to a local & untracked file
   at the session root named `open-questions-claude.tmp`, and in this case you
   shall use one or more bullets referencing `open-questions-claude.tmp` to
   summarize its contents.  One combined file carries both kinds; there is no
   separate notices file.
 * **The offer.**  If there are 5 or more open questions, the last question in
-  the list should be `Do you want to use open-questions-claude.tmp with
-  summarized bullet(s)?`
+  the list should be "Do you want to use `open-questions-claude.tmp` with
+  summarized bullet(s)?"
 * **Session identity gates the file — a mitigation, not a fix.**  Designators
   are unique only within a session, but that filename is not session-specific,
   so two sessions collide on it.  Until that is fixed: before writing to
@@ -98,6 +98,21 @@ tells you something and stays live until you acknowledge receipt.  A
   Say so, and leave it to me to delete or rename it.  This reduces the risk of
   waiting for the real fix; it does not resolve it.
 
+#### How much to report in chat when using `open-questions-claude.tmp`
+
+* **Notices have a five-line budget while the file is in use.**  Present a
+  high-level summary of *all* live notices.  If that would exceed five lines,
+  present up to five lines summarizing the ones you judge highest-risk or most
+  important, followed by `NOTICE/WARNING: additional items are not summarized`
+  in the section.  If even the critical ones will not fit in five lines, spend
+  those five lines on them and make the final line of the section:
+  `**DANGER!!! / WARNING!!! critical items are listed in open-questions-claude.tmp**`.
+  Also, include a note in the `**WARNINGS**` section if any prior section has
+  such a warning.
+* **Live questions get a `**STILL OPEN**` recap** at the end of the report: one
+  line per live question, its original designator and a short restatement.  New
+  questions are asked above it.
+
 ## Ambiguity & Derived Decisions
 
 Two different things make you jump to conclusions, and they need different
@@ -105,9 +120,9 @@ tests:
    1. The first is my words pointing two ways — it is not possible to proceed
    without picking a reading.
    2. The second is my words pointing *one* way but subsequently something is
-   open or discretionary — I state a goal, and standard agent instructions impl
-   that everything between that goal and a change in the repo is yours to
-   decide, but that might result in surprises for me.
+   open or discretionary — I state a goal, and standard agent instructions
+   imply that everything between that goal and a change in the repo is yours
+   to decide, but that might result in surprises for me.
 Both end in the same place: miscommunication/assumptions lead to something I did
 not anticipate nor agree to and I discover this downstream.  One premise governs
 both — **a guess offered for confirmation is always welcome; a guess outside
