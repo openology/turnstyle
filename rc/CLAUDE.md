@@ -5,9 +5,28 @@
 * Do not run `sudo` commands.  Do not ask for permission to run `sudo` commands.  Instead, ask me to run them.
 * **The agent may be running inside a Docker container.** Assume that only the current (active) working directory persists after the process exits. In particular, files written to `/tmp` (including any scratchpad directory located under it) may be lost at any moment — e.g. if `earlyoom` SIGTERMs the agent process under memory pressure (SIGKILL if it lingers) — so keep anything worth preserving inside the working directory instead.
 * Use **pnpm** as the Node.js package manager (located at `/home/user0/.local/share/pnpm/pnpm`). Prefer `pnpm dlx` over `npx`, `pnpm add` over `npm install`, etc.
-* *"Coherent"* when referring to edits means that the edits stand together and are understandable to a reader — they need not be complete or functional, just self-consistent. 
+* *"Coherent"* when referring to edits means that the edits stand together and are understandable to a reader — they need not be complete or functional, just self-consistent.
 * **Committing is not a separate approval gate.** Authorization to modify a file *is* authorization to commit that modification. A local, un-pushed commit is fully reversible (`reset`/`reflog`) and touches nothing outward-facing, so the harness defaults "commit or push only when the user asks" and "confirm hard-to-reverse / outward-facing actions first" apply to **push**, not to local commits. When a coherent unit of work is ready, commit it without asking. Only pushing requires explicit confirmation.
-* **End-of-response NOTICES & QUESTIONS**: when there are 2 or more end-of-response notices and/or questions, provide them as a `**NOTICES**`, `**QUESTIONS**` or `**NOTICES & QUESTIONS**` bulleted listing, using the bullet numbering conventions provided.  If the User consents explicitly or explicitly requests, you may write the full set of `**QUESTIONS**` to a local & untracked file at the session root named `open-questions-claude.tmp` and in this case, you shall use one or more bullets to reference `open-questions-claude.md` summarizing its contents.  If there are 5 or more open questions, the last question in the list should be `Do you want to use open-questions-claude.tmp with summmarized bullet(s)?` 
+* **End-of-response NOTICES & QUESTIONS.**  See **Notices & Questions** below for the block names, when a notice is required, how open questions are carried forward, and what retires one.  That section is the whole of the rule — do not act on a shorter paraphrase of it.
+
+## Notices & Questions
+
+The three bullets below are the former top-of-file bullet, split apart and
+otherwise unchanged.  Promoting it to a section is the only edit; every open
+question about what the section *should* say is still open.
+
+* **The block.**  When there are 2 or more end-of-response notices and/or
+  questions, provide them as a `**NOTICES**`, `**QUESTIONS**` or
+  `**NOTICES & QUESTIONS**` bulleted listing, using the bullet numbering
+  conventions provided.
+* **The file.**  If the User consents explicitly or explicitly requests, you may
+  write the full set of `**QUESTIONS**` to a local & untracked file at the
+  session root named `open-questions-claude.tmp` and in this case, you shall use
+  one or more bullets to reference `open-questions-claude.md` summarizing its
+  contents.
+* **The offer.**  If there are 5 or more open questions, the last question in
+  the list should be `Do you want to use open-questions-claude.tmp with
+  summmarized bullet(s)?`
 
 ## Ambiguity & Derived Decisions
 
