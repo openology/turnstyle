@@ -43,6 +43,7 @@
   },
   "prefersReducedMotion": true,
   "theme": "dark-ansi",
+  "verbose": false,
   "autoMode": {
     "environment": [
       "**Organization**: None configured",
