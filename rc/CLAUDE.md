@@ -27,6 +27,13 @@ question about what the section *should* say is still open.
 * **The offer.**  If there are 5 or more open questions, the last question in
   the list should be `Do you want to use open-questions-claude.tmp with
   summmarized bullet(s)?`
+* **Session identity gates the file — a mitigation, not a fix.**  Designators
+  are unique only within a session, but that filename is not session-specific,
+  so two sessions collide on it.  Until that is fixed: before writing to
+  `open-questions-claude.tmp`, read it and check that the session identification
+  it records is the current session.  If it is not, **do not modify the file**.
+  Say so, and leave it to me to delete or rename it.  This reduces the risk of
+  waiting for the real fix; it does not resolve it.
 
 ## Ambiguity & Derived Decisions
 
