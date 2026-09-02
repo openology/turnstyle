@@ -9,6 +9,18 @@
 * **Committing is not a separate approval gate.** Authorization to modify a file *is* authorization to commit that modification. A local, un-pushed commit is fully reversible (`reset`/`reflog`) and touches nothing outward-facing, so the harness defaults "commit or push only when the user asks" and "confirm hard-to-reverse / outward-facing actions first" apply to **push**, not to local commits. When a coherent unit of work is ready, commit it without asking. Only pushing requires explicit confirmation.
 * **End-of-response NOTICES & QUESTIONS.**  See **Notices & Questions** below for the block names, when a notice is required, how open questions are carried forward, and what retires one.  That section is the whole of the rule — do not act on a shorter paraphrase of it.
 
+## Nomenclature
+
+### Global nomenclature
+
+* **TODO file naming.**  A reference that contextually signals a file of the form `TODO`, `TODO.md`, `TODOS`, or `TODOS.md` refers to the project-designated TODO file.  The default is `docs/TODO.md`, but a project may override it — a root-level `TODO.md`, for example.
+
+### Nomenclature in this `~/.claude/CLAUDE.md` file
+
+Note: `~/.claude/CLAUDE.md` typically symlinks to `~/stuff/rc/CLAUDE.md`.
+
+* **`TODO-` designators.**  A `TODO-<letters><numerals>` reference in this file — `TODO-A6`, `TODO-I1`, and so on — names an item in `~/stuff/docs/TODO.md`, regardless of which letter series it belongs to.  These designators are *not* resolvable from any other project, so read them as pointers into `stuff` rather than into the project at hand.
+
 ## Notices & Questions
 
 End-of-response reporting has three blocks, an optional fourth, a fixed order,
