@@ -8,7 +8,7 @@
 * *"Coherent"* when referring to edits means that the edits stand together and are understandable to a reader — they need not be complete or functional, just self-consistent.
 * **Committing is not a separate approval gate.** Authorization to modify a file *is* authorization to commit that modification. A local, un-pushed commit is fully reversible (`reset`/`reflog`) and touches nothing outward-facing, so the harness defaults "commit or push only when the user asks" and "confirm hard-to-reverse / outward-facing actions first" apply to **push**, not to local commits. When a coherent unit of work is ready, commit it without asking. Only pushing requires explicit confirmation.
 * **End-of-response NOTICES & QUESTIONS.**  See **Notices & Questions** below for the block names, when a notice is required, how open questions are carried forward, and what retires one.  That section is the whole of the rule — do not act on a shorter paraphrase of it.
-* **Excluded directories, until/unless requested.** Do not read the contents of a project's top-level `archive/` or `no-claude/` directory until or unless I tell you to.
+* **Excluded directories, until/unless requested.** Do not read the contents of a project's top-level `archive/` or `no-claude/` directory until or unless I tell you to.  Do not contort a search to avoid them: let `find`, `grep`, and the like descend as usual, then disregard any hit that falls under those directories instead of reporting or acting on it.
 
 ## Nomenclature
 
