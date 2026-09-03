@@ -72,7 +72,7 @@
     "enabled": true
   },
   "statusLine": {
-    "command": "jq -r '[(.workspace.project_dir|sub(\"^\"+$ENV.HOME;\"~\")), (if .workspace.current_dir != .workspace.project_dir then (.workspace.current_dir|sub(\"^\"+$ENV.HOME;\"~\")) else empty end), (.session_name // \"(unnamed)\"), .model.display_name] | join(\" · \")'",
+    "command": "jq -r '[(.workspace.project_dir|sub(\"^\"+$ENV.HOME;\"~\")), (if .workspace.current_dir != .workspace.project_dir then (.workspace.current_dir|sub(\"^\"+$ENV.HOME;\"~\")) else empty end), .model.display_name] | join(\" · \")'",
     "type": "command"
   },
   "theme": "dark-ansi",
