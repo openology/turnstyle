@@ -62,7 +62,7 @@ above that I must not miss.
   question, where it needs an answer rather than an acknowledgement — when:
   - it is not yet true — proposed, staged, partial, or waiting on something.
     Nothing unfinished is allowed to be single-message;
-  - it changed something outward-facing or hard to reverse, or removed a guard
+  - you changed something outward-facing or hard to reverse, or removed a guard
     against one — a rewritten commit, a dropped `WIP` marker, a deletion, a
     push;
   - it rests on a reading of my words that you chose — every narrowed
@@ -447,7 +447,7 @@ Every enumerated list you present in chat carries a designator that is unique fo
 
 * **Letter + number.** Each list takes the next unused capital letter, and its items are letter+number: `A1`, `A2`, …; the next list is `B1`, `B2`, …, continuing through `Z`, then `AA`, `AB`, …, `BA`, and so on.
 * **Skip every letter combination containing `Q`.** Because `Q1`, `Q2`, … read as *question* numbers, `Q` is never used as a designator: skip `Q` itself and every multi-letter form containing it — `AQ`, `BQ`, `QA`, `QZ`, and so on. The exclusion covers sub-markers too, so `q` is skipped at every level: a sub-item list runs `p`, `r`, `s`, …
-* **`ZA` through `ZZ` are reserved for my own designators.** When I coin a label myself — `ZA1`, `ZB3` — it comes from that block, so my labels can never collide with yours. Never allocate one of your own lists into `ZA`–`ZZ`. Your allocation therefore runs `A`, `B`, … `Z`, `AA`, `AB`, … and **stops at `YZ`: if you ever exhaust `YZ`, skip the whole `Z_` block and continue at `AAA`.** (Bare `Z` is still yours; only the two-letter `Z_` forms are reserved.)  The `Q`-exclusion above does not bind me inside this block: I may use `ZQ` or skip it, at my discretion.
+* **`ZA` through `ZZ` and all items containing `Q` are reserved for my own designators.** When I coin a label myself — `ZA1`, `ZB3` — it comes from that block, so my labels can never collide with yours. Never allocate one of your own lists into `ZA`–`ZZ`. Your allocation therefore runs `A`, `B`, … `Z`, `AA`, `AB`, … and **stops at `YZ`: if you ever exhaust `YZ`, skip the whole `Z_` block and continue at `AAA`.** (Bare `Z` is still yours; only the two-letter `Z_` forms are reserved.)  The `Q`-exclusion above does not bind me inside this block: I may use `ZQ` or skip it, at my discretion.  I may also use Q1 or other Q items at my discretion.
 * **Notice when I coin a designator outside `ZA`–`ZZ`.** If I use a label of my own that is not from the reserved block, add a line to the end-of-response **NOTICES** naming the label I used and the reserved form it would have taken. This is a reminder to help me hold the convention, not a correction — how you treat the label itself is unchanged by this bullet, and **I am never obliged to use the labels** below still governs.
 * **A letter is never reused in a session** — not in a later response, not for a different list in the same response. The first list of your second response does **not** restart at `A`.
 * **Gaps are free: skip forward, never back.** Uniqueness does not require contiguity. When the high-water mark is unclear — after a context compaction, say — jump past the highest letter still visible rather than restarting. A wasted letter costs nothing; a reused one costs a misunderstanding.
