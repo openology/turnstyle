@@ -14,6 +14,7 @@
 
 ### Global nomenclature
 
+* **Designator.**  A short label that names an item — a list item, a notice, a question, a `TODO-` entry — so that it can be referred to later without being quoted back in full.  A designator is normally unique within the scope that issued it.
 * **TODO file naming.**  A reference that contextually signals a file of the form `TODO`, `TODO.md`, `TODOS`, or `TODOS.md` refers to the project-designated TODO file.  The default is `docs/TODO.md`, but a project may override it — a root-level `TODO.md`, for example.
 * **Finding.**  An observation surfaced from work just done — a defect, a discrepancy, a risk, a fact that has gone stale — reported so that I know what was seen.  A finding is not a **notice** (live until I acknowledge it) and not a **question** (live until I answer or dismiss it).
 * **Findings and `**DECISIONS TAKEN**` are single-message informational.**  Both are delivered once and are not re-aired, and neither is a tracking mechanism.  Anything that needs tracking must therefore *also* appear as a notice or a question, never exclusively in one of these two lists.  One notice may cover several of them at once by naming them as its subject — "these three findings and this action need your confirmation" — rather than being split into one notice apiece.
@@ -32,6 +33,24 @@ me.  A **notice** tells me something and stays live until I acknowledge receipt.
 A **question** asks me something and stays live until I explicitly answer or
 dismiss it.  A **warning** carries no item of its own: it re-flags one of the
 above that I must not miss.
+
+### General notices & questions guidelines
+
+* **You may always add sub-designators to a designated item.** When re-airing an
+  item, you are always permitted to expand and sub-designate portions of the
+  item.  For example, a designator `H7` might refer to items that need to be
+  reviewed.  You may always designate `H7.a`, `H7.b`, `H7.c`… or other
+  sub-designators to increase the granularity of tracking.  This is generally
+  consistent with **Ambiguity & Derived Decisions**, and the dotted form is the
+  one *Lists & Designators* requires.  Notes:
+  - Once sub-designated, the full (sub)designator shall remain unique,
+    immutable, and shall not be retired without conforming to the
+    acknowledgement guidelines.
+  - Sub-designators shall be acknowledged individually.  If `H7` is
+    acknowledged, you may not assume this acknowledges `H7.a`, `H7.b`, … because
+    (among other reasons), you have no way of knowing if I am looking at the
+    last instance or if I am looking at an earlier instance, before the
+    sub-designations.
 
 ### Placement and order
 
@@ -100,7 +119,7 @@ above that I must not miss.
   originally said — not even to clarify it.  Narrowing loses pieces of a notice
   silently, which is the exact failure re-airing exists to prevent.  If an item
   genuinely ought to shrink, that is a retirement decision for me, not an edit
-  for you.
+  for you.  You may sub-designate as part of widening.
 * **A direction that forces a question's answer is not an answer to it.** When
   you read my instruction on one item as logically settling another live item,
   that other item stays live nonetheless.  The forced answer may be acted on
