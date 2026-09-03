@@ -494,6 +494,18 @@ Every enumerated list you present in chat carries a designator that is unique fo
 * **A prefixed designator is not a collision — never skip a letter because of one.** `TODO-A6` is no more confusable with `A1` than `AA1` is, so a `TODO-` designator, or any other prefixed label, appearing in your output is not a reason to start your lists at a higher letter. Allocate from `A` as normal.
   * **A bare designator quoted from elsewhere is a collision.** If you cite a document's own unprefixed label — "regarding `B3` in `<doc>`" — then `B` is spoken for in this session and you skip it.
   * **An alternative is under consideration and is not yet settled:** disambiguating at the citation instead, by bracketing a prefix onto the foreign label — "regarding `[ext-]B3` in `<doc>`" — so that `B3` and `ext-B3` stay distinct and no letter is spent. `ext-` is an example only; no prefix has been chosen, and none is suggested by its appearance here.
+* **A designator is not reserved, and does not become immutable, until it is
+  successfully recorded.**  Minting a label in a draft, a plan, a staged edit, or
+  an uncommitted file reserves nothing.  The claim takes effect only when it
+  lands — committed to the file that owns the series, or aired in a response I
+  received.  Until then another agent, or I, may take the same label without
+  either of us having done anything wrong.
+  * **A collision is not a re-designation, and never creates an `FKA` path.**
+    Where two parties reach for the same designator concurrently, the one that
+    moves was never the owner of that label, so it takes a fresh designator with
+    no `FKA` tag and no history to carry — there is no earlier reference for the
+    tag to rescue.  `FKA` exists for re-designating an item that *was* validly
+    recorded under its old label; see **Unless I direct a re-designation**.
 * **Every list gets a letter,** including a lone list in a response. An unlabeled `1. 2. 3.` is the one hole the scheme cannot cover.
 * **Every list gets a short heading** (≤ ~6 words) on its own line, naming what the list is and binding the letter to that name:
 
