@@ -389,7 +389,7 @@ Every enumerated list you present in chat carries a designator that is unique fo
 
 ### Out of scope (Lists & Designators)
 
-* **Output files are generally exempt.** Documents, plans, reports, and anything else written to disk keep their natural numbering with the following enumerated exceptions:
+* **Output files are generally exempt.** Documents, plans, reports, and anything else written to disk keep their natural numbering with the following bulleted exceptions:
   - `open-questions-claude.tmp` must retain unique designators matching the relevant chat session (note this bullet's file name will change due to TODO-A6)
   - `open-questions-claude/` directory contents must retain unique designators matching the relevant chat session of each file (this is a speculative and unimplemented solution to TODO-A6)
 
