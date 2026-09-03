@@ -15,6 +15,8 @@
 ### Global nomenclature
 
 * **TODO file naming.**  A reference that contextually signals a file of the form `TODO`, `TODO.md`, `TODOS`, or `TODOS.md` refers to the project-designated TODO file.  The default is `docs/TODO.md`, but a project may override it — a root-level `TODO.md`, for example.
+* **Finding.**  An observation surfaced from work just done — a defect, a discrepancy, a risk, a fact that has gone stale — reported so that I know what was seen.  A finding is not a **notice** (live until I acknowledge it) and not a **question** (live until I answer or dismiss it).
+* **Findings and `**DECISIONS TAKEN**` are single-message informational.**  Both are delivered once and are not re-aired, and neither is a tracking mechanism.  Anything that needs tracking must therefore *also* appear as a notice or a question, never exclusively in one of these two lists.  One notice may cover several of them at once by naming them as its subject — "these three findings and this action need your confirmation" — rather than being split into one notice apiece.
 
 ### Nomenclature in this `~/.claude/CLAUDE.md` file
 
