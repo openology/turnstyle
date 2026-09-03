@@ -173,6 +173,36 @@ above that I must not miss.
   that answering one question might answer another — one of us says it out
   loud, or it did not happen.
 
+### `docs/designators/`
+
+* **Every live notice and question also lives in a tracked file.**  The response
+  is transient and `open-questions-claude.tmp` is untracked, so an item existing
+  only in those two dies with the session — and the item most at risk is always
+  the one I judged too small to file.  `docs/designators/` is the durable record.
+* **One file per session, named for the session ID alone** — `<session-id>.txt`,
+  no date and no session name.  A `/rename` changes a session's name but not its
+  ID, so the file neither moves nor multiplies when I rename a session.  This is
+  exactly where `open-questions-claude.tmp` fails; see TODO-A6.
+* **One line per designator, with no length limit.**  One line is what keeps
+  diffs and `grep` output readable; it is not a brevity rule.  A fifteen-line
+  notice becomes one long line.  Where a break genuinely helps, encode it as the
+  two literal characters `\n` — a backslash followed by an `n`, never an actual
+  newline.
+* **Columns: designator, kind, state, turn first aired, turn closed, summary.**
+  Kind is `N` or `Q`: the file carries notices and questions only for now, and
+  that may be revised to take findings and `**DECISIONS TAKEN**` items too.  A
+  closed item is marked closed and kept forever, never deleted — durability is
+  the whole point.
+* **Updating it is part of producing the report, not a follow-up.**  The report
+  is not complete until the file matches it.  Stage it in every commit exactly as
+  the `docs/user_inputs/` session log is staged.
+* **A `DISCARD` session still writes the file; it just never commits it.**  The
+  `DISCARD` tag governs committing, not content, so the record exists locally for
+  the session that needs it and stays out of history.
+* **Branches and worktrees are not handled yet.**  A session whose work spans
+  branches, or that is resumed in another worktree, can leave a file that
+  disagrees with the history around it.  See TODO-A20.
+
 ### `open-questions-claude.tmp`
 
 * **Repeat every live notice and question in full in each response, unless
