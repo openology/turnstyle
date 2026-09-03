@@ -12,7 +12,10 @@ DEBUG_LOG = Path.home() / '.claude' / 'debug' / 'hook-debug.log'
 ERROR_LOG = Path.home() / '.claude' / 'debug' / 'hook-error.log'
 DEBUG_FLAG = Path('/tmp/debug-claude-hooks')
 DEBUG_WINDOW_SECS = 600
-_debug = DEBUG_FLAG.exists() and time.time() - DEBUG_FLAG.stat().st_mtime < DEBUG_WINDOW_SECS
+_debug = (
+    DEBUG_FLAG.exists() and time.time() - DEBUG_FLAG.stat().st_mtime < DEBUG_WINDOW_SECS
+)
+
 
 def dbg(msg: str) -> None:
     if not _debug:
@@ -29,7 +32,9 @@ def log_error(msg: str) -> None:
 
 
 def make_header(title: str, session_id: str, created: str) -> str:
-    return '# ' + json.dumps({'title': title, 'session_id': session_id, 'created': created})
+    return '# ' + json.dumps(
+        {'title': title, 'session_id': session_id, 'created': created}
+    )
 
 
 try:
@@ -53,13 +58,15 @@ temp_log_dir.mkdir(parents=True, exist_ok=True)
 log_path = temp_log_dir / f'{date}_session-{session_id}.md'
 if not log_path.exists():
     created = datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
-    log_path.write_text(f'{make_header(f"Session {session_id}", session_id, created)}\n')
+    log_path.write_text(
+        f'{make_header(f"Session {session_id}", session_id, created)}\n'
+    )
 
 if session_title:
     message = (
-        f"System Info: Session launched with pre-set title "
+        f'System Info: Session launched with pre-set title '
         f"'{session_title}' (via --name). Session naming requirement is "
-        f"already satisfied — do not prompt for /rename."
+        f'already satisfied — do not prompt for /rename.'
     )
     dbg(message)
     print(message)

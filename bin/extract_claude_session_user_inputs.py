@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-import json
-import re
-import os
 import argparse
+import json
+import os
+import re
 import subprocess
-from pathlib import Path
-from datetime import datetime
 from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
 
 
 def get_git_root() -> Path:
     """Return the root directory of the current Git repository."""
     result = subprocess.run(
         ['git', 'rev-parse', '--show-toplevel'],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     return Path(result.stdout.strip())
 
@@ -29,17 +31,20 @@ def parse_args():
         description='Extract user inputs from Claude session JSONL files.'
     )
     parser.add_argument(
-        '--session-dir', default=None,
+        '--session-dir',
+        default=None,
         help='Path to Claude project sessions directory. '
-             'Default: /home/user0/.claude/projects/<git-root-as-slug>',
+        'Default: /home/user0/.claude/projects/<git-root-as-slug>',
     )
     parser.add_argument(
-        '--output-dir', default=None,
+        '--output-dir',
+        default=None,
         help='Directory to write output .md files. '
-             'Default: <git-root>/docs/user_inputs/',
+        'Default: <git-root>/docs/user_inputs/',
     )
     parser.add_argument(
-        '--force', action='store_true',
+        '--force',
+        action='store_true',
         help='Overwrite existing files without prompting.',
     )
     return parser.parse_args()
@@ -68,9 +73,11 @@ def main():
         stat_info = os.stat(jsonl_file)
         file_ctime = datetime.fromtimestamp(stat_info.st_ctime).strftime('%Y-%m-%d')
 
-        session_data = defaultdict(lambda: {'messages': [], 'slug': '', 'custom_title': ''})
+        session_data = defaultdict(
+            lambda: {'messages': [], 'slug': '', 'custom_title': ''}
+        )
 
-        with open(jsonl_file, 'r') as f:
+        with open(jsonl_file) as f:
             for line in f:
                 try:
                     entry = json.loads(line)
@@ -84,7 +91,9 @@ def main():
                     if custom_title:
                         session_data[session_id]['custom_title'] = custom_title
 
-                elif entry.get('type') == 'user' and entry.get('message', {}).get('content'):
+                elif entry.get('type') == 'user' and entry.get('message', {}).get(
+                    'content'
+                ):
                     content = entry['message']['content']
                     slug = entry.get('slug', '')
 
@@ -104,29 +113,33 @@ def main():
                 name_slug = sanitize_filename(name_slug)
 
                 # Create filename
-                filename = f"{file_ctime}__{name_slug}__{session_id}.md"
+                filename = f'{file_ctime}__{name_slug}__{session_id}.md'
                 filepath = output_dir / filename
-                lines = [f"# {title}\n"]
+                lines = [f'# {title}\n']
 
                 for i, message in enumerate(data['messages'], 1):
-                    lines.append(f"\n## Input {i} ({title})\n")
+                    lines.append(f'\n## Input {i} ({title})\n')
                     lines.append(str(message))
-                    lines.append("\n")
+                    lines.append('\n')
 
                 # Write file (with overwrite prompt if needed)
                 if filepath.exists():
                     if args.force:
                         pass  # overwrite silently
                     else:
-                        answer = input(f"File exists: {filename}. Overwrite? [y/N] ").strip().lower()
+                        answer = (
+                            input(f'File exists: {filename}. Overwrite? [y/N] ')
+                            .strip()
+                            .lower()
+                        )
                         if answer.lower() != 'y':
-                            print(f"Skipped: {filename}")
+                            print(f'Skipped: {filename}')
                             continue
                 filepath.write_text(''.join(lines))
-                print(f"Created: {filename}")
+                print(f'Created: {filename}')
 
-    print("\nDone!")
+    print('\nDone!')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
