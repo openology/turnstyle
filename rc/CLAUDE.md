@@ -51,6 +51,10 @@ above that I must not miss.
     (among other reasons), you have no way of knowing if I am looking at the
     last instance or if I am looking at an earlier instance, before the
     sub-designations.
+  - Every sub-designator and its parent retire separately and explicitly.
+    Retiring `H7.a`, `H7.b` and `H7.c` does not retire `H7`.  Where the parent's
+    retirement looks implicit, you may ask whether I want it retired, but you
+    shall not retire it until I explicitly and specifically authorize that.
 
 * **Promote a finding or a decision taken into a notice when any one of these
   holds.**  A finding and a `**DECISIONS TAKEN**` item are delivered once, and
