@@ -15,7 +15,7 @@
 ### Global nomenclature
 
 * **Designator.**  A short label that names an item — a list item, a notice, a question, a `TODO-` entry — so that it can be referred to later without being quoted back in full.  A designator is normally unique within the scope that issued it.  **Lists & Designators** below governs how they are allocated, and reserves part of the range to me.
-* **TODO file naming.**  A reference that contextually signals a file of the form `TODO`, `TODO.md`, `TODOS`, or `TODOS.md` refers to the project-designated TODO file.  The default is `docs/TODO.md`, but a project may override it — a root-level `TODO.md`, for example.
+* **TODO file naming.**  A reference that contextually signals a file of the form `TODO`, `TODO.md`, `TODOS`, or `TODOS.md` refers to the project-designated TODO file.  The default is `docs/TODO.md`, but a project may override it — a root-level `TODO.md`, for example.  **TODO Files** below governs how that file's items are designated, when it may be edited, and what happens when an item is resolved.
 * **Finding.**  An observation surfaced from work just done — a defect, a discrepancy, a risk, a fact that has gone stale — reported so that I know what was seen.  A finding is not a **notice** (live until I acknowledge it) and not a **question** (live until I answer or dismiss it).
 * **Findings and `**DECISIONS TAKEN**` are single-message informational.**  Both are delivered once and are not re-aired, and neither is a tracking mechanism.  Anything that needs tracking must therefore *also* appear as a notice or a question, never exclusively in one of these two lists.  One notice may cover several of them at once by naming them as its subject — "these three findings and this action need your confirmation" — rather than being split into one notice apiece.
 
@@ -544,6 +544,85 @@ Every enumerated list you present in chat carries a designator that is unique fo
   (Note that further guidance for managing list ambiguity in document outputs is an open item — TODO-A16, TODO-I1, and TODO-I2.)
 * **Script and tool output is exempt,** as is anything the harness renders itself (plan mode, option pickers) and any subagent's report. The guarantee covers your own chat prose and nothing else.
 * **A relayed list gets your label plus the source's, verbatim.** When you restate an external list in your own prose, label it per this scheme and carry the source's designator in parentheses — `F1 (i.)`, `F2 (ii.)`, … — so the item is unambiguous to refer to and still traceable to the raw output. Verbatim output stays untouched: never inject labels into a quoted block; to refer into one, either restate it as a labeled list or name it as "the scan's `(iii)`".
+
+## TODO Files
+
+A TODO file holds deferred items that are not yet ready to become rules or code.
+Each entry says what is open and why it was deferred, so that a later session can
+pick it up without reconstructing the context.  **TODO file naming** under
+*Global nomenclature* says which file that is for a given project; this section
+says how its items are designated, when it may be edited, and what happens when
+an item is resolved.
+
+### Designating TODO items
+
+Use unambiguous enumeration and/or bullets, so that a later reference resolves
+without quoting the item back in full.
+
+* **Prefer the form `TODO-<letters><numerals>`** — `TODO-A6`, `TODO-B13`.
+* **Everything that contains an action, explicit or implicit, shall be in a
+  designated paragraph.**  Prefer bullets for designated items.
+* **Do not revise an existing bullet's enumeration in place:** an item that stays
+  where it is keeps its designator forever.
+* **A series is born by grabbing the next unused letters,** irrespective of
+  position in the file.  It is okay if `TODO-A` is followed by `TODO-B` followed
+  by `TODO-H` followed by `TODO-D`.
+* **An item joins the series of the section it lands in.**  Adding to a section
+  that already has a letter series continues that series — a new item in the
+  `TODO-B` section is `TODO-B11`, not the next unused letter — so that a
+  section's items stay recognizable as one group.  Only a section with no series
+  of its own grabs the next unused letter, and that letter is then that section's
+  series.
+  - Prefix the `<letters>` of the series on the section heading (example:
+    `## A. Revise...`).
+* **The two rules above cover different things and do not conflict:** *the next
+  unused letter* is how a *series* is born, and *join the section's series* is
+  how an *item* is placed.  Neither is ever a reason to renumber an item that
+  stays put.
+* **A moved item is re-designated, and keeps its old designator as `FKA`.**
+  Moving an item into a section whose series differs from its own is the one
+  thing that changes a designator: the item joins the destination series per the
+  rule above, and records where it came from in parentheses —
+  `TODO-E2 (FKA TODO-D2)`, *formerly known as*.  The tag is permanent, so a
+  reference made against the old designator stays resolvable.  A move within the
+  same series changes nothing and needs no tag.
+* **An item moved twice keeps every designator it has ever had,** most recent
+  first: `TODO-G1 (FKA TODO-E2, FKA TODO-D2)`.  Dropping the older tags would rot
+  exactly the references the convention exists to protect.
+* **`TODO-` designators are a separate namespace from the chat scheme.**  *Lists
+  & Designators* allocates session-unique labels for your own prose; a prefixed
+  `TODO-` label never collides with one.  See *A prefixed designator is not a
+  collision* there.
+
+### Editing a TODO file
+
+Adding to a TODO file is always welcome and never needs asking; when in doubt,
+add the item.  Doubt attaches to the other two operations instead:
+
+* **Committing an addition** — if authorization to commit is uncertain, still
+  make the edit and leave it in the working tree, so that the content exists even
+  when the commit has to wait.
+* **Removing or materially rewriting existing content** — destructive, and stops
+  for explicit authorization every time.  Halt immediately and clarify if a
+  requested or required TODO edit would be destructive, and do not proceed until
+  authorization for that destructive edit is explicit.
+
+### Resolving TODO items
+
+When items are resolved, they should both be added to the project's resolved-TODO
+file and deleted from the TODO file.  That file is a sibling of the
+project-designated TODO file named `Resolved-todos.md` — `docs/Resolved-todos.md`
+by default, moving with the TODO file when a project overrides its location.
+
+* Make the commit that updates both files *after* the commit that resolves the
+  TODO(s), since that is what makes it possible to reference the resolving
+  commit.
+* The resolved-TODO file holds an ordered/sorted list of designators, each with a
+  brief one-line summary of what was resolved and in what commit it was resolved
+  (as a 7-hexadigit hash, even though these quickly rot; see TODO-B13).
+* When items are migrated, they can immediately be added to the resolved list
+  with a rename reference and a note that this does not signal resolved.
+  Example: `TODO-D1: renamed to TODO-A11 (this does not signal resolved; see new ID)`
 
 ## Sensitive language
 Some repositories target features serving communities where language may be used differently by in-groups and out-groups.  Some of these communities even reclaim pejorative terms, but use of these terms can still be inflammatory out of context, and careless use of terms could cause reputational damage or direct financial liability.  An example that is not presently inflammatory is the use of "geek" or "nerd" by tech enthusiasts.  If a repository contains a `SENSITIVE_LANGUAGE` file, then do not refer to the contained terms or concepts in files that might be checked in without checking with me first.  Even when placing these terms in files that you do not expect to be checked in, use the recommended terms or use abstract, general, and politically correct language, or ask for clarification or guidance.  The following are examples of file contents showing a fictional `<sensitive terms list> -> <acceptable terms list>` that could be in a `SENSITIVE_LANGUAGE` file.
