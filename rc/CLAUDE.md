@@ -506,6 +506,22 @@ Every enumerated list you present in chat carries a designator that is unique fo
     no `FKA` tag and no history to carry — there is no earlier reference for the
     tag to rescue.  `FKA` exists for re-designating an item that *was* validly
     recorded under its old label; see **Unless I direct a re-designation**.
+* **Handling a collision.**  Before minting into a shared series, re-read the
+  file that owns it: a designator you derived from memory, or from earlier in the
+  session, may already be stale.  If a collision has already landed:
+  * **The later record yields,** judged by commit order in the file that owns the
+    series — not by who drafted first, and not by which item looks more
+    important.  Commit order is the only tie-break both parties can see without
+    consulting each other.
+  * **The yielding item takes a fresh designator with no `FKA` tag,** per the
+    rule above: it never validly held the old one.
+  * **Never resolve a collision silently.**  It is always a notice, naming both
+    items and both commits, even where the fix is one character.  The collision
+    is evidence that two parties are allocating from one series, which is the
+    part worth knowing, and it will recur.
+  * **Do not renumber the other party's item.**  Yield yours only if your commit
+    was the later one; otherwise raise the notice and stop until the collision is
+    resolved.
 * **Every list gets a letter,** including a lone list in a response. An unlabeled `1. 2. 3.` is the one hole the scheme cannot cover.
 * **Every list gets a short heading** (≤ ~6 words) on its own line, naming what the list is and binding the letter to that name:
 
