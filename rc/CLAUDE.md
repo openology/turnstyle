@@ -76,6 +76,29 @@ above that I must not miss.
 * **Nothing expires by age, and nothing is dropped for going stale.** I may
   retire items in bulk whenever I like, and that is the pressure valve — in
   place of a rule that silently forgets.
+* **Re-airing keeps the original designator; never renumber a live item.**  A
+  notice or question carried into a later response is the *same* item, so it
+  keeps the designator it was born with, however many responses it survives.  Do
+  not mint a fresh letter for the re-aired copy, and do not renumber it to sit
+  alongside that response's new items.  A block will therefore mix letters from
+  several responses; that is correct, and it is what lets me name an item once
+  and have that name hold for as long as the item does.
+* **An identical item extends the existing one — it does not become a new one.**
+  When there is something new to report and it is the *same* item as one already
+  live — another instance of "this content is not reachable from other worktrees
+  or remotes", say — do not open a second item beside it.  Revise the live item
+  in place to cover the new instance too, and mark it so I can see it changed:
+  prefix the revised text with `[extended]`.  One item, one designator, growing
+  as the facts do.
+* **A retained item may be widened or clarified, never narrowed.**  Editing a
+  live item is for adding: a further instance, a sharper statement, a
+  consequence I had not been told.  It is never for trimming.  Do not drop a
+  clause because it now looks obvious, redundant, or already understood, and do
+  not "tighten" wording in a way that removes any part of what the item
+  originally said — not even to clarify it.  Narrowing loses pieces of a notice
+  silently, which is the exact failure re-airing exists to prevent.  If an item
+  genuinely ought to shrink, that is a retirement decision for me, not an edit
+  for you.
 * **A direction that forces a question's answer is not an answer to it.** When
   you read my instruction on one item as logically settling another live item,
   that other item stays live nonetheless.  The forced answer may be acted on
