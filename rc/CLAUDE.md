@@ -134,7 +134,12 @@ above that I must not miss.
   — then stop, and do not re-raise it when the count next crosses five.  Merely
   declining it once does not retire it: absent those words the offer is still
   live and gets asked again.  This is *Retirement is explicit only* applied to
-  the one question you are otherwise obliged to keep re-asking.
+  the one question you are otherwise obliged to keep re-asking.  If you perceive
+  any ambiguity in my statements to this effect, either flag a NOTICE or a
+  QUESTION.  (Example: I say "please don't ask about `open-questions-claude.tmp`
+  again this session" and you are confident but uncertain, so you stop asking
+  and you create a NOTICE that there was potential ambiguity in the instruction;
+  you do not ask again until I refute the NOTICE.)
 * **Session identity gates the file — a mitigation, not a fix.**  Designators
   are unique only within a session, but that filename is not session-specific,
   so two sessions collide on it.  Until that is fixed: before writing to
