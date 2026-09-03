@@ -104,6 +104,13 @@ above that I must not miss.
   alongside that response's new items.  A block will therefore mix letters from
   several responses; that is correct, and it is what lets me name an item once
   and have that name hold for as long as the item does.
+  * **Unless I direct a re-designation.**  I may ask you to re-designate an
+    item.  When I do, take the next unused designator as normal and carry the
+    old one after it in parentheses, permanently, so that references made
+    against the old label still resolve.  Re-designating `H4` at a point where
+    `S7` is the high-water mark yields `S8 (H4)`, and `S8 (H4)` is the item from
+    then on — `H4` is replaced, not retired, and its lifecycle continues
+    unbroken under the new label.
 * **An identical item extends the existing one — it does not become a new one.**
   When there is something new to report and it is the *same* item as one already
   live — another instance of "this content is not reachable from other worktrees
