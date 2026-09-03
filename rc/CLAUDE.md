@@ -127,6 +127,12 @@ above that I must not miss.
 * **The offer.**  If there are 5 or more open questions, the last question in
   the list should be "Do you want to use `open-questions-claude.tmp` with
   summarized bullet(s)?"
+* **I can retire the offer for the rest of a session.**  If I decline it and say
+  it need not be asked again — "retired for this session", "stop asking me this"
+  — then stop, and do not re-raise it when the count next crosses five.  Merely
+  declining it once does not retire it: absent those words the offer is still
+  live and gets asked again.  This is *Retirement is explicit only* applied to
+  the one question you are otherwise obliged to keep re-asking.
 * **Session identity gates the file — a mitigation, not a fix.**  Designators
   are unique only within a session, but that filename is not session-specific,
   so two sessions collide on it.  Until that is fixed: before writing to
