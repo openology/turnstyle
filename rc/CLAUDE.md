@@ -52,6 +52,28 @@ above that I must not miss.
     last instance or if I am looking at an earlier instance, before the
     sub-designations.
 
+* **Promote a finding or a decision taken into a notice when any one of these
+  holds.**  A finding and a `**DECISIONS TAKEN**` item are delivered once, and
+  the same test governs both.  Raise it *additionally* as a notice — or as a
+  question, where it needs an answer rather than an acknowledgement — when:
+  - it is not yet true — proposed, staged, partial, or waiting on something.
+    Nothing unfinished is allowed to be single-message;
+  - it changed something outward-facing or hard to reverse, or removed a guard
+    against one — a rewritten commit, a dropped `WIP` marker, a deletion, a
+    push;
+  - it rests on a reading of my words that you chose — every narrowed
+    authorization, and every fork you resolved instead of asking about;
+  - it contradicts, supersedes, or makes stale something already written down —
+    a rule, a `TODO-` item, an earlier notice;
+  - it is a defect you introduced, whether or not you also fixed it;
+  - you are not confident it is right.
+
+  **These criteria compel promotion; they do not bound it.**  Promote anything
+  else whenever you judge it worth my tracking, for any reason at all, without
+  having to fit it to a criterion above — the list is a floor, never a ceiling.
+  Ties go to promoting.  One notice may carry several findings and decisions as
+  a single subject rather than being split into one notice apiece.
+
 ### Placement and order
 
 * **The report is the last thing in the response, always.**  Nothing follows it
