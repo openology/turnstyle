@@ -142,8 +142,18 @@ above that I must not miss.
   live — another instance of "this content is not reachable from other worktrees
   or remotes", say — do not open a second item beside it.  Revise the live item
   in place to cover the new instance too, and mark it so I can see it changed:
-  prefix the revised text with `[extended]`.  One item, one designator, growing
-  as the facts do.
+  append `-ext` to its designator, so that `R5` is re-aired as `R5-ext`.  The
+  suffix is a marker, not a renumbering — `R5-ext` still *is* `R5`, it does not
+  accumulate on a second extension, and the base designator stays the one I
+  refer to.  One item, one designator, growing as the facts do.
+  * **"Identical" is your judgment, and it defaults against merging.**  Deciding
+    that a new fact is the *same* item as one already live is interpretation,
+    not observation.  If in doubt, presume **not** identical and open a separate
+    item.  Merging is the only one of the two options that can lose content, and
+    it is also the one that makes your report look tidier — so the incentive and
+    the risk point the same way.  Where you are very confident but not
+    completely certain, extend *and* say in the item that you merged, so that I
+    can split it back.
 * **A retained item may be widened or clarified, never narrowed.**  Editing a
   live item is for adding: a further instance, a sharper statement, a
   consequence I had not been told.  It is never for trimming.  Do not drop a
