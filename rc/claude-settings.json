@@ -31,7 +31,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "jq -r '.model.display_name'"
+    "command": "jq -r '[(.workspace.project_dir|sub(\"^\"+$ENV.HOME;\"~\")), (if .workspace.current_dir != .workspace.project_dir then (.workspace.current_dir|sub(\"^\"+$ENV.HOME;\"~\")) else empty end), (.session_name // \"(unnamed)\"), .model.display_name] | join(\" · \")'"
   },
   "enabledPlugins": {
     "rust-analyzer-lsp@claude-plugins-official": true,
