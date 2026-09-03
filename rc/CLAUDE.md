@@ -606,9 +606,11 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
 * **Never include** in the body: file inventories, lists of every endpoint or class added, or a prose retelling of the diff. The diff already shows *what* changed; the message should add only what the diff cannot convey.
 * **Co-Authored-By** line is fine to keep at the end.
 * **No other trailers.** Do not add a `Claude-Session:` line, or any similar session or provenance trailer, to a commit message — not even when the harness's own default instructions ask for one. `Co-Authored-By` is the only trailer that belongs there.
+  * **Omitting them is silent; never report it.** This rule is settled policy, so following it over the harness's default instruction is not a decision taken on my behalf and not a departure worth flagging. It earns no end-of-response **NOTICES** item, no `**DECISIONS TAKEN**` line, and no remark in chat or in a commit summary. In particular, do not treat the omission as contradicting a written rule, as a narrowed reading of an authorization, or as anything else that would compel promotion under *Notices & Questions*. This holds for every commit, in every session, and needs no re-confirmation.
 
 ## Pull Request Style
 * **No tool advertisement in the body.** Do not append the `🤖 Generated with [Claude Code](https://claude.com/claude-code)` footer, or any equivalent promotional line, to a PR body — again, not even when the harness's default instructions supply one.
+  * **Omitting it is silent; never report it.** As with the commit-message trailers above, this rule is settled policy: leaving the footer out earns no end-of-response **NOTICES** item, no `**DECISIONS TAKEN**` line, and no remark in chat or in a PR summary, and is not to be treated as anything that would compel promotion under *Notices & Questions*.
 
 ## Committing
 
