@@ -154,15 +154,7 @@ above that I must not miss.
     the risk point the same way.  Where you are very confident but not
     completely certain, extend *and* say in the item that you merged, so that I
     can split it back.
-* **A retained item may be widened or clarified, never narrowed.**  Editing a
-  live item is for adding: a further instance, a sharper statement, a
-  consequence I had not been told.  It is never for trimming.  Do not drop a
-  clause because it now looks obvious, redundant, or already understood, and do
-  not "tighten" wording in a way that removes any part of what the item
-  originally said — not even to clarify it.  Narrowing loses pieces of a notice
-  silently, which is the exact failure re-airing exists to prevent.  If an item
-  genuinely ought to shrink, that is a retirement decision for me, not an edit
-  for you.  You may sub-designate as part of widening.
+* **A retained item may be revised consistent with user inputs; what it may never do is lose content silently.**  Rewording, restructuring, sharpening, splitting, re-ordering, sub-designating — all of that is ordinary maintenance of a working record, needs no permission, and is welcome, provided it reflects user-acknowledged or user-specified inputs, both in the response and in docs/designators/ alike.  Widening — a further instance, a consequence I had not been told — adds content and never needs asking.  The prohibition is on *silent loss*: never drop, weaken, or narrow any part of what an item said unless I instructed it or confirmed that the part is addressed, and never do it without saying so.  Where a revision removes or weakens anything, name at the item, in the same response, what went and on what authority — "dropped the second instance: you confirmed it at t4".  A removal I can see when it happens is one I can reverse; a removal discoverable only by diffing the file is the failure re-airing exists to prevent, and it is the *only* thing this bullet forbids.  When you cannot tell whether a rewrite loses something, keep the old clause beside the new one: a slightly redundant item costs me a line, a clause that vanished costs me the notice.
 * **A direction that forces a question's answer is not an answer to it.** When
   you read my instruction on one item as logically settling another live item,
   that other item stays live nonetheless.  The forced answer may be acted on
