@@ -601,6 +601,23 @@ create problems.
   doubles the marker.  Exclude a following digit or `|`, allow end of line, and
   read the diff rather than trusting the command:
   `sed -i 's/TODO-F9\([^0-9|]\|$\)/TODO-F109|TODO-F9|\1/g' <files>`.
+* **A history operation edits only the branch you are working on.**  A commit
+  revision — an amend to fix an inconsistency — a rebase, and a forward-port all
+  act on the in-work branch, or on detached HEAD, and nothing else.  None of them
+  reaches out to update another branch, and none of them is a reason to.  Each
+  branch satisfies these rules on its own, so a designator left un-bumped on a
+  branch you are not working on is not a violation.
+* **The branch you moved away from is normally retired.**  After a rebase or
+  forward-port succeeds, the old branch — and any restore-point ref taken just
+  before it, the `git branch <restore-point>` that precedes a `git rebase
+  <target>` — holds a history that is now outdated.  Retire or discard it once
+  the result is verified, rather than leaving it to be mistaken for live work.
+* **Say so when a history operation orphans a designator.**  Where the operation
+  leaves a label recorded inconsistently — a ref still naming the old designator,
+  a resolved-TODO row citing a commit that no longer exists — raise a notice
+  naming the ref and the designator, so that it can be fixed, retired, or
+  deleted.  Silence here is how a stale ref becomes the only surviving record of
+  a label.
 
 ### Out of scope (Lists & Designators)
 
