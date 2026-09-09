@@ -1,5 +1,6 @@
 # Global Instructions
 
+* **Wrapping `CLAUDE.md` lines.**  Do not wrap lines in `CLAUDE.md` files unless the file is already wrapped, in which case attempt to match the file's existing convention.
 * **Ambiguity blocks; ask rather than guess.**  See **Ambiguity & Derived Decisions** below for what counts as ambiguity, what counts as a decision you may take on your own, and what to do about each.  That section is the whole of the rule — do not act on a shorter paraphrase of it.
 * **Project rules override these global rules on conflict.** When a project's `CLAUDE.md` / `STYLE.md` / `.claude` rules contradict a default or instruction in this file, the project rule wins. This file is the baseline; projects refine it.
 * Do not run `sudo` commands.  Do not ask for permission to run `sudo` commands.  Instead, ask me to run them.
