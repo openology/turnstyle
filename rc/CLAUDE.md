@@ -6,7 +6,7 @@
 * **The agent may be running inside a Docker container.** Assume that only the current (active) working directory persists after the process exits. In particular, files written to `/tmp` (including any scratchpad directory located under it) may be lost at any moment — e.g. if `earlyoom` SIGTERMs the agent process under memory pressure (SIGKILL if it lingers) — so keep anything worth preserving inside the working directory instead.
 * Use **pnpm** as the Node.js package manager (located at `/home/user0/.local/share/pnpm/pnpm`). Prefer `pnpm dlx` over `npx`, `pnpm add` over `npm install`, etc.
 * *"Coherent"* when referring to edits means that the edits stand together and are understandable to a reader — they need not be complete or functional, just self-consistent.
-* **Committing is not a separate approval gate.** Authorization to modify a file *is* authorization to commit that modification. A local, un-pushed commit is fully reversible (`reset`/`reflog`) and touches nothing outward-facing, so the harness defaults "commit or push only when the user asks" and "confirm hard-to-reverse / outward-facing actions first" apply to **push**, not to local commits. When a coherent unit of work is ready, commit it without asking. Only pushing requires explicit confirmation.
+* **Committing is not a separate approval gate.** Authorization to modify a file *is* authorization to commit that modification. A local, un-pushed commit is fully reversible (`reset`/`reflog`) and touches nothing outward-facing, so the harness defaults "commit or push only when the user asks" and "confirm hard-to-reverse / outward-facing actions first" apply to **push**, not to local commits. When a coherent unit of work is ready, commit it without asking. Only pushing requires explicit confirmation. I may narrow or withdraw this pre-authorization at any time; when you are unsure whether a commit is still covered, see **TODO Files** → *Editing a TODO file*.
 * **End-of-response NOTICES & QUESTIONS.**  See **Notices & Questions** below for the block names, when a notice is required, how open questions are carried forward, and what retires one.  That section is the whole of the rule — do not act on a shorter paraphrase of it.
 * **Excluded directories, until/unless requested.** Do not read the contents of a project's top-level `archive/` or `no-claude/` directory until or unless I tell you to.  Do not contort a search to avoid them: let `find`, `grep`, and the like descend as usual, then disregard any hit that falls under those directories instead of reporting or acting on it.
 
@@ -15,7 +15,9 @@
 ### Global nomenclature
 
 * **Designator.**  A short label that names an item — a list item, a notice, a question, a `TODO-` entry — so that it can be referred to later without being quoted back in full.  A designator is normally unique within the scope that issued it.  **Lists & Designators** below governs how they are allocated, and reserves part of the range to me.
-* **TODO file naming.**  A reference that contextually signals a file of the form `TODO`, `TODO.md`, `TODOS`, or `TODOS.md` refers to the project-designated TODO file.  The default is `docs/TODO.md`, but a project may override it — a root-level `TODO.md`, for example.  **TODO Files** below governs how that file's items are designated, when it may be edited, and what happens when an item is resolved.
+* **Designator-Identified.** A designator-identified section, paragraph, etc. is one that has a Designator attached to it.
+* **FKA.** Formerly known as.
+* **TODO file naming.**  A reference that contextually signals a file of the form `TODO`, `TODO.md`, `TODOS`, or `TODOS.md` refers to the project-designated TODO file.  The global default is `docs/TODO.md`, and a project may override it — a root-level `TODO.md`, for example.  **TODO Files** below governs how that file's items are designated, when it may be edited, and what happens when an item is resolved.
 * **Finding.**  An observation surfaced from work just done — a defect, a discrepancy, a risk, a fact that has gone stale — reported so that I know what was seen.  A finding is not a **notice** (live until I acknowledge it) and not a **question** (live until I answer or dismiss it).
 * **Findings and `**DECISIONS TAKEN**` are single-message informational.**  Both are delivered once and are not re-aired, and neither is a tracking mechanism.  Anything that needs tracking must therefore *also* appear as a notice or a question, never exclusively in one of these two lists.  One notice may cover several of them at once by naming them as its subject — "these three findings and this action need your confirmation" — rather than being split into one notice apiece.
 
@@ -36,13 +38,13 @@ above that I must not miss.
 
 ### General notices & questions guidelines
 
-* **You may always add sub-designators to a designated item.** When re-airing an
-  item, you are always permitted to expand and sub-designate portions of the
-  item.  For example, a designator `H7` might refer to items that need to be
-  reviewed.  You may always designate `H7.a`, `H7.b`, `H7.c`… or other
-  sub-designators to increase the granularity of tracking.  This is generally
-  consistent with **Ambiguity & Derived Decisions**, and the dotted form is the
-  one *Lists & Designators* requires.  Notes:
+* **You may always add sub-designators to a designator-identified item.** When
+  re-airing an item, you are always permitted to expand and sub-designate
+  portions of the item.  For example, a designator `H7` might refer to items
+  that need to be reviewed.  You may always designate `H7.a`, `H7.b`, `H7.c`…
+  or other sub-designators to increase the granularity of tracking.  This is
+  generally consistent with **Ambiguity & Derived Decisions**, and the dotted
+  form is the one *Lists & Designators* requires.  Notes:
   - Once sub-designated, the full (sub)designator shall remain unique,
     immutable, and shall not be retired without conforming to the
     acknowledgement guidelines.
@@ -535,6 +537,57 @@ Every enumerated list you present in chat carries a designator that is unique fo
 * **Never guess at an ambiguous reference.** If a designator I use could match more than one list, stop and ask which one I mean. Do not assume the most recent, do not proceed on the likelier reading, do not act and flag the assumption afterward. This is **Ambiguity & Derived Decisions** (*When my words point two ways*) applied to labels.
 * **I am never obliged to use the labels.** I may refer to items however I like; the scheme constrains your output, not my input.
 
+### Collisions across branches
+
+A rebase brings two histories together, and with them two independently
+allocated designator series.  This is the collision case where neither party did
+anything wrong and neither can undo it by editing: the labels are already in
+commits, in resolved-TODO rows, and in chat transcripts where revisions can
+create problems.
+
+* **Scope: any series recorded in a file that exists on both sides.**  `TODO-`
+  items are the common case.  A `docs/designators/` file collides too — rewinding
+  a session and continuing it on a second branch leaves one session ID present on
+  both sides, with the same labels naming different items.  Treat both the same
+  way.
+* **Scan before you rebase, not after.**  Before replaying anything, list the
+  designators each side introduced — `git diff <base>...<branch>` for the
+  branch's, `git diff <branch>...<base>` for the base's — and compare the two
+  sets.  A label appearing only as a cross-reference, an `FKA` tag, or a worked
+  example is not an allocation and does not collide.
+* **The replayed side yields.**  The branch being replayed surrenders every
+  colliding designator, whichever label was committed first.  This deliberately
+  overrides *The later record yields* above, which cannot apply here: the base is
+  already published, and the replayed side is the only one that can still move.
+* **Re-designate by adding 100, repeating until free.**  `TODO-F9` becomes
+  `TODO-F109`; if `TODO-F109` is also taken, `TODO-F209`, and so on.  The
+  original number stays legible inside the new one, so a reader meeting
+  `TODO-F109` can see it was once `TODO-F9`.  Do not take the next unused number
+  here — that would hide the connection.
+* **Never renumber the base's item, and never bump silently.**  Every bump is a
+  notice naming both items, both commits, the old designator and the new one.
+* **The bump leaves no mark in the primary files.**  The TODO file, the
+  resolved-TODO file and anything else that is an item's home carry the new
+  designator alone — no `FKA` tag and no note that a re-designation happened.
+  The `+100` encoding is the only trace those files need.
+* **In the yielding session's own records, keep both labels.**  Inside the
+  `docs/user_inputs/` log and the `docs/designators/` file belonging to the
+  session that is re-designating, rewrite every occurrence of the old designator
+  as `<new>|<old>|` — no spaces, no `FKA`, as in `TODO-F109|TODO-F9|`.  Those two
+  files record what was said and done at the time, so a reader searching either
+  label still finds the entry.  `|` is the marker because it is vanishingly
+  unlikely inside a designator.  Only that session's own files are rewritten;
+  another session's records are never touched.
+* **Commit messages carry both labels too.**  Write `<new>|<old>|` in any commit
+  message that names the re-designated item, so that a search for either label
+  still finds the commit.  A rebase recreates the commits it replays, so their
+  messages are rewritten as they go.
+* **Anchor a mechanical rewrite, and count the matches.**  A bare
+  `sed 's/TODO-F9/…/g'` also rewrites `TODO-F90` and `TODO-F99`, and re-running it
+  doubles the marker.  Exclude a following digit or `|`, allow end of line, and
+  read the diff rather than trusting the command:
+  `sed -i 's/TODO-F9\([^0-9|]\|$\)/TODO-F109|TODO-F9|\1/g' <files>`.
+
 ### Out of scope (Lists & Designators)
 
 * **Output files are generally exempt.** Documents, plans, reports, and anything else written to disk keep their natural numbering with the following bulleted exceptions:
@@ -547,12 +600,15 @@ Every enumerated list you present in chat carries a designator that is unique fo
 
 ## TODO Files
 
-A TODO file holds deferred items that are not yet ready to become rules or code.
-Each entry says what is open and why it was deferred, so that a later session can
-pick it up without reconstructing the context.  **TODO file naming** under
-*Global nomenclature* says which file that is for a given project; this section
-says how its items are designated, when it may be edited, and what happens when
-an item is resolved.
+A TODO file holds deferred items that require additional, future action to
+achieve the project goals.  Note that some projects may separately track risks,
+but this general basic instruction also includes risks within TODO Files (risks
+require monitoring or revisiting, which are actions).  Each entry says what is
+open and why it was deferred, so that a later session can pick it up without
+reconstructing the context.  **TODO file naming** under *Global nomenclature*
+says which file that is for a given project; this section says how its items are
+designator-identified, when it may be edited, and what happens when an item is
+resolved.
 
 ### Designating TODO items
 
@@ -560,10 +616,18 @@ Use unambiguous enumeration and/or bullets, so that a later reference resolves
 without quoting the item back in full.
 
 * **Prefer the form `TODO-<letters><numerals>`** — `TODO-A6`, `TODO-B13`.
+  However, use a different convention when designators need to be unique across
+  multiple projects.  `CV-TODO-A6` vs. `R-TODO-A6`.  Project-specific
+  conventions should be encoded in the project `CLAUDE.md`, directly or by
+  reference.
 * **Everything that contains an action, explicit or implicit, shall be in a
-  designated paragraph.**  Prefer bullets for designated items.
-* **Do not revise an existing bullet's enumeration in place:** an item that stays
-  where it is keeps its designator forever.
+  designator-identified paragraph.**  Prefer bullets for designator-identified
+  items.
+* **Do not revise an existing bullet's enumeration within its section or
+  grouping:** an item that stays in the like-designated section/grouping keeps
+  its designator forever.  This includes re-ordering within a section/group.
+  Moving an item into a section whose series differs is the one exception; see
+  *A moved item is designator-identified with a new designator* below.
 * **A series is born by grabbing the next unused letters,** irrespective of
   position in the file.  It is okay if `TODO-A` is followed by `TODO-B` followed
   by `TODO-H` followed by `TODO-D`.
@@ -579,10 +643,11 @@ without quoting the item back in full.
   unused letter* is how a *series* is born, and *join the section's series* is
   how an *item* is placed.  Neither is ever a reason to renumber an item that
   stays put.
-* **A moved item is re-designated, and keeps its old designator as `FKA`.**
-  Moving an item into a section whose series differs from its own is the one
-  thing that changes a designator: the item joins the destination series per the
-  rule above, and records where it came from in parentheses —
+* **A moved item is designator-identified with a new designator, and keeps its
+  old designator as `FKA`.**  Moving an item into a section whose series differs
+  from its own is the one thing that changes a designator: the item joins the
+  destination series per the rule above, and records where it came from in
+  parentheses —
   `TODO-E2 (FKA TODO-D2)`, *formerly known as*.  The tag is permanent, so a
   reference made against the old designator stays resolvable.  A move within the
   same series changes nothing and needs no tag.
@@ -599,9 +664,16 @@ without quoting the item back in full.
 Adding to a TODO file is always welcome and never needs asking; when in doubt,
 add the item.  Doubt attaches to the other two operations instead:
 
-* **Committing an addition** — if authorization to commit is uncertain, still
-  make the edit and leave it in the working tree, so that the content exists even
-  when the commit has to wait.
+* **Committing an addition** — the standing pre-authorization to *edit* a TODO
+  file does not by itself carry into a commit.  *Committing is not a separate
+  approval gate* (top of this file) still governs the ordinary case, so a TODO
+  addition is normally committed like any other authorized edit.  What this
+  bullet covers is the case where I have narrowed or withdrawn commit
+  authorization — "do not commit anything", or "only make changes related to
+  this `rc/claude-settings.json` change" — clearly or vaguely.  Whenever you are
+  not sure a TODO commit falls inside the authorization you currently hold, make
+  the edit anyway and leave it in the working tree, so that the content exists
+  even when the commit has to wait, and say so.
 * **Removing or materially rewriting existing content** — destructive, and stops
   for explicit authorization every time.  Halt immediately and clarify if a
   requested or required TODO edit would be destructive, and do not proceed until
@@ -610,9 +682,17 @@ add the item.  Doubt attaches to the other two operations instead:
 ### Resolving TODO items
 
 When items are resolved, they should both be added to the project's resolved-TODO
-file and deleted from the TODO file.  That file is a sibling of the
-project-designated TODO file named `Resolved-todos.md` — `docs/Resolved-todos.md`
-by default, moving with the TODO file when a project overrides its location.
+file and deleted from the TODO file.
+
+**The resolved-TODO file's location and existence are a default, not a fixture.**
+By default it is a sibling of the project-designated TODO file, named
+`Resolved-todos.md` — `docs/Resolved-todos.md` in the usual case — and it moves
+with the TODO file when a project overrides that file's location.  A project may
+override this independently of the TODO file: the resolved-TODO file may sit at
+a location that is not a sibling of the TODO file, may carry a different name,
+and a project may choose not to create one at all.  A project states its choice
+in its own `CLAUDE.md`, directly or by reference; absent any statement, the
+default applies.
 
 * Make the commit that updates both files *after* the commit that resolves the
   TODO(s), since that is what makes it possible to reference the resolving
