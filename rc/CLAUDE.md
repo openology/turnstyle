@@ -503,10 +503,20 @@ Every enumerated list you present in chat carries a designator that is unique fo
 * **Handling a collision.**  Before minting into a shared series, re-read the
   file that owns it: a designator you derived from memory, or from earlier in the
   session, may already be stale.  If a collision has already landed:
-  * **The later record yields,** judged by commit order in the file that owns the
-    series — not by who drafted first, and not by which item looks more
-    important.  Commit order is the only tie-break both parties can see without
-    consulting each other.
+  * **The commit nearer the initial commit keeps the designator,** judged by
+    ancestry in the history that now contains both — not by who drafted first,
+    not by dates, and not by which item looks more important.  Ancestry is the
+    only tie-break both parties can see without consulting each other, and it is
+    the one that survives a rebase, an amend, or a skewed clock.
+  * **Measure it once both commits are in one history.**  Until then there is
+    nothing to compare, so use the branch that is already published as the proxy
+    for "nearer the initial commit".  Afterwards the measure is literal, and
+    commit order agrees with it.
+  * **A merge that collides is undefined, and stops.**  These rules assume the
+    two histories are combined by rebasing.  In a merge neither side is
+    rewritten and neither is the other's ancestor, so nothing here decides the
+    collision.  Raise it and wait for my direction, once, rather than inventing
+    an answer.
   * **The yielding item takes a fresh designator with no `FKA` tag,** per the
     rule above: it never validly held the old one.
   * **Never resolve a collision silently.**  It is always a notice, naming both
@@ -514,8 +524,8 @@ Every enumerated list you present in chat carries a designator that is unique fo
     is evidence that two parties are allocating from one series, which is the
     part worth knowing, and it will recur.
   * **Do not renumber the other party's item.**  Yield yours only if your commit
-    was the later one; otherwise raise the notice and stop until the collision is
-    resolved.
+    is the one farther from the initial commit; otherwise raise the notice and
+    stop until the collision is resolved.
 * **Every list gets a letter,** including a lone list in a response. An unlabeled `1. 2. 3.` is the one hole the scheme cannot cover.
 * **Every list gets a short heading** (≤ ~6 words) on its own line, naming what the list is and binding the letter to that name:
 
@@ -555,10 +565,14 @@ create problems.
   branch's, `git diff <branch>...<base>` for the base's — and compare the two
   sets.  A label appearing only as a cross-reference, an `FKA` tag, or a worked
   example is not an allocation and does not collide.
-* **The replayed side yields.**  The branch being replayed surrenders every
-  colliding designator, whichever label was committed first.  This deliberately
-  overrides *The later record yields* above, which cannot apply here: the base is
-  already published, and the replayed side is the only one that can still move.
+* **A rebase never rewrites the branch it is rebased onto.**  That invariant is
+  what makes the tie-break decidable here: the target keeps its position, and
+  every replayed commit necessarily lands farther from the initial commit than
+  anything already on the target.
+* **So the replayed side yields.**  The branch being replayed surrenders every
+  colliding designator.  This is not a special case and overrides nothing — it is
+  *The commit nearer the initial commit keeps the designator* applied to a
+  history where the answer is settled in advance by the invariant above.
 * **Re-designate by adding 100, repeating until free.**  `TODO-F9` becomes
   `TODO-F109`; if `TODO-F109` is also taken, `TODO-F209`, and so on.  The
   original number stays legible inside the new one, so a reader meeting
