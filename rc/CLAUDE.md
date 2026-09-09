@@ -526,6 +526,13 @@ Every enumerated list you present in chat carries a designator that is unique fo
   * **Do not renumber the other party's item.**  Yield yours only if your commit
     is the one farther from the initial commit; otherwise raise the notice and
     stop until the collision is resolved.
+  * **This bullet covers concurrent allocation inside one line of history** —
+    two parties minting from one series at about the same time, including me
+    committing a designator under a session already running.  Nobody intended a
+    history change, so the yielder never validly owned the label and takes a
+    fresh designator with no trace.  A collision surfaced by a rebase or
+    forward-port is a different case, resolved differently and deliberately: see
+    *Collisions across branches*.
 * **Every list gets a letter,** including a lone list in a response. An unlabeled `1. 2. 3.` is the one hole the scheme cannot cover.
 * **Every list gets a short heading** (≤ ~6 words) on its own line, naming what the list is and binding the letter to that name:
 
@@ -554,6 +561,13 @@ allocated designator series.  This is the collision case where neither party did
 anything wrong and neither can undo it by editing: the labels are already in
 commits, in resolved-TODO rows, and in chat transcripts where revisions can
 create problems.
+
+This is the deliberate case.  A rebase is a history-changing operation asked for
+in the knowledge that it may collide, and it differs from *Handling a collision*
+above in the way that matters: there the yielder never validly held the label,
+whereas here both labels were validly recorded and published.  That is why the
+yielder keeps a trace — `+100`, and `<new>|<old>|` in its own session records —
+rather than simply taking the next free number.
 
 * **Scope: any series recorded in a file that exists on both sides.**  `TODO-`
   items are the common case.  A `docs/designators/` file collides too — rewinding
