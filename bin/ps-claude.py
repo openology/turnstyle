@@ -5,7 +5,9 @@ With no arguments this prints a table of every running ``claude`` process.
 ``--restart PID`` sends ``SIGTERM`` to that process, waits for it to exit, and
 then replaces this process with ``claude --resume <session>`` in the target's
 working directory, so the resumed session takes over the current terminal.
-``--dry-run`` prints the equivalent shell command instead of acting.
+``--dry-run`` prints the equivalent shell command instead of acting.  Either way,
+arguments the resume cannot reproduce are reported first, and ``--restart`` asks
+before discarding them.
 """
 
 import argparse
@@ -35,6 +37,7 @@ class Process(NamedTuple):
     pid: int
     cwd: str
     session: str
+    extras: list[str]
 
 
 def collapse_home(path: str) -> str:
@@ -49,28 +52,43 @@ def collapse_home(path: str) -> str:
     return path
 
 
-def session_name(args: list[str]) -> str:
-    """Derive the session label from a claude process's argv."""
+def parse_claude_args(args: list[str]) -> tuple[str, list[str]]:
+    """Split a claude process's argv into its session label and everything else.
+
+    The second return value is the arguments a resume would *not* reproduce:
+    anything beyond the executable, the session flags, and their values.
+    """
     session = ''
     resumed = False
-    i = 0
+    extras: list[str] = []
+    i = 1  # argv[0] is the executable, never a flag.
     while i < len(args):
         arg = args[i]
+        if not arg:
+            i += 1
+            continue  # /proc/<pid>/cmdline ends in a NUL, so the split trails ''.
         if arg == '--name':
-            i += 1
-            session = args[i] if i < len(args) else ''
-        elif arg == '--resume':
-            resumed = True
-            i += 1
-            following = args[i] if i < len(args) else ''
-            if following and not _UUID_RE.match(following):
+            # A value beginning with '-' is a malformed --name, not a name.
+            following = args[i + 1] if i + 1 < len(args) else ''
+            if following and not following.startswith('-'):
                 session = following
-        elif arg == '-r':
+                i += 1
+            else:
+                extras.append(arg)
+        elif arg in ('--resume', '-r'):
             resumed = True
+            # --resume takes an optional value; -r never does.
+            following = args[i + 1] if arg == '--resume' and i + 1 < len(args) else ''
+            if following and not following.startswith('-'):
+                if not _UUID_RE.match(following):
+                    session = following
+                i += 1
+        else:
+            extras.append(arg)
         i += 1
     if not session and resumed:
         session = '(resumed)'
-    return session or '-'
+    return session or '-', extras
 
 
 def claude_processes() -> list[Process]:
@@ -86,7 +104,8 @@ def claude_processes() -> list[Process]:
             args = (entry / 'cmdline').read_bytes().decode().split('\0')
         except OSError:
             continue
-        found.append(Process(int(entry.name), cwd, session_name(args)))
+        session, extras = parse_claude_args(args)
+        found.append(Process(int(entry.name), cwd, session, extras))
     return sorted(found)
 
 
@@ -164,8 +183,41 @@ def ancestors(pid: int) -> list[int]:
 
 def fail(message: str) -> int:
     """Report an error and return the exit status for it."""
-    print(f'{_PROGRAM}: {message}', file=sys.stderr)
+    warn(message)
     return 1
+
+
+def warn(message: str) -> None:
+    """Report something on stderr under the program's name."""
+    print(f'{_PROGRAM}: {message}', file=sys.stderr)
+
+
+def confirm(question: str) -> bool:
+    """Ask a y/N question on the controlling terminal; anything else is no.
+
+    The terminal is used directly rather than stdin so that the prompt still
+    works when this script's input or output is redirected.
+    """
+    try:
+        # Two handles, not one 'r+': a tty is not seekable, so the buffered
+        # read/write mode refuses to open it.
+        with open('/dev/tty', 'w') as out, open('/dev/tty') as inp:
+            print(f'{question} [y/N] ', end='', file=out, flush=True)
+            answer = inp.readline()
+    except OSError as exc:
+        warn(f'cannot reach a terminal to ask ({exc}); assuming no')
+        return False
+    return answer.strip().lower() in ('y', 'yes')
+
+
+def report_extras(process: Process) -> None:
+    """Warn that the target's extra arguments will be dropped on resume."""
+    warn(
+        f'pid {process.pid} was launched with {len(process.extras)} argument(s) '
+        f'that a resume will NOT carry over:'
+    )
+    warn(f'    {shlex.join(process.extras)}')
+    warn(f'the resumed session would run: {shlex.join(resume_command(process))}')
 
 
 def restart(pid: int, dry_run: bool) -> int:
@@ -181,6 +233,11 @@ def restart(pid: int, dry_run: bool) -> int:
         )
     if pid in ancestors(os.getpid()):
         return fail(f'pid {pid} is an ancestor of this process; refusing')
+
+    if process.extras:
+        report_extras(process)
+        if not dry_run and not confirm('Restart anyway, losing those arguments?'):
+            return fail('aborted; nothing was signalled')
 
     if dry_run:
         print(shell_command(process))
