@@ -100,6 +100,7 @@ How much of each live item the response carries depends on how many are live.  T
 * **Updating it is part of producing the report, not a follow-up.**  The report is not complete until the file matches it.  Stage it in every commit exactly as the `docs/user_inputs/` session log is staged.
 * **A `DISCARD` session still writes the file; it just never commits it.**  The `DISCARD` tag governs committing, not content, so the record exists locally for the session that needs it and stays out of history.
 * **Branches and worktrees are not handled yet.**  A session whose work spans branches, or that is resumed in another worktree, can leave a file that disagrees with the history around it.  See TODO-A20.
+* **A file is maintained only while its session runs.**  A `docs/designators/` file is relevant within its own session, and afterwards only as an artifact for someone to inspect; it is not maintained once the session ends.  So a row that has gone stale — a branch state that has moved on, a PID that did not survive a reboot, a SHA a rebase discarded — is expected rather than a defect, and no session opens a notice about it.  This does not license editing someone else's record: the file belongs to the session named in it, and *In the yielding session's own records* above stays the only case where one is rewritten from outside.
 
 ### Retired: `open-questions-claude.tmp`
 
