@@ -250,10 +250,10 @@ A TODO file holds deferred items that require additional, future action to achie
 
 ### Designating TODO items
 
-Use unambiguous enumeration and/or bullets, so that a later reference resolves without quoting the item back in full.
+Enumerate items unambiguously, so that a later reference resolves without quoting the item back in full.
 
-* **Prefer the form `TODO-<letters><numerals>`** — `TODO-A6`, `TODO-B13`. However, use a different convention when designators need to be unique across multiple projects.  `CV-TODO-A6` vs. `R-TODO-A6`.  Project-specific conventions should be encoded in the project `CLAUDE.md`, directly or by reference.
-* **Everything that contains an action, explicit or implicit, shall be in a designator-identified paragraph.**  Prefer bullets for designator-identified items.
+* **Use the form `TODO-<letters><numerals>`** — `TODO-A6`, `TODO-B13`. However, use a different convention when designators need to be unique across multiple projects.  `CV-TODO-A6` vs. `R-TODO-A6`.  Project-specific conventions should be encoded in the project `CLAUDE.md`, directly or by reference, and can override this form.
+* **Everything that contains an action, explicit or implicit, shall be designator-identified.**  Use bullets for designator-identified items, unless the project `CLAUDE.md` dictates otherwise, directly or by reference.
 * **Do not revise an existing bullet's enumeration within its section or grouping:** an item that stays in the like-designated section/grouping keeps its designator forever.  This includes re-ordering within a section/group. Moving an item into a section whose series differs is the one exception; see *A moved item is designator-identified with a new designator* below.
 * **A series is born by grabbing the next unused letters,** irrespective of position in the file.  It is okay if `TODO-A` is followed by `TODO-B` followed by `TODO-H` followed by `TODO-D`.
 * **An item joins the series of the section it lands in.**  Adding to a section that already has a letter series continues that series — a new item in the `TODO-B` section is `TODO-B11`, not the next unused letter — so that a section's items stay recognizable as one group.  Only a section with no series of its own grabs the next unused letter, and that letter is then that section's
