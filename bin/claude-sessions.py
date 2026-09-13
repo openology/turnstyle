@@ -56,6 +56,9 @@ _ECHO_RE = re.compile(r'^<local-command-(?:stdout|stderr)>', re.DOTALL)
 # The harness writes its own user record when a request is interrupted.
 _MARKER_RE = re.compile(r'^\[Request interrupted\b[^]]*\]$')
 
+# How wide a free-text table cell may grow before it is elided.
+_CELL_LIMIT = 44
+
 # proc(5): starttime is field 22, and fields 1 and 2 are consumed by the split
 # on the comm field's closing parenthesis.
 _STARTTIME_INDEX = 19
@@ -357,8 +360,10 @@ def print_table(sessions: list[Session], now: datetime) -> None:
                 format_age(now - session.last_active),
                 str(session.turns),
                 str(session.running.pid) if session.running else '-',
-                collapse_home(session.cwd),
-                session.title or '-',
+                # One long path or title would otherwise pad its whole column;
+                # --long and --json carry the untruncated values.
+                one_line(collapse_home(session.cwd), _CELL_LIMIT),
+                one_line(session.title, _CELL_LIMIT),
                 session.session_id,
             )
         )
