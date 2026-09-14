@@ -50,15 +50,35 @@ CONFIGURATION (git config, per repository)
 it (they only ever add files, so this cannot conflict unless the same file was
 created with different bodies on two machines, which is refused), and pushes
 fast-forward.  It never blocks the operation that invoked it.
+
+REPOINTING CITATIONS
+--------------------
+``repoint`` runs from ``pre-push`` with git's ref list on stdin, or by hand as
+``repoint --head [--dry-run]``.  For the branch being pushed that is also
+checked out, it scans
+the citation files -- ``hooks.shaMapPaths``, default the TODO file, the
+resolved-TODO file and ``docs/designators/`` -- for commit SHAs that are no
+longer reachable from the pushed tip, follows each through the map (chains
+included) to a successor that is, and rewrites the citation as
+``<sha7> @<author date>``.  A citation that already carries a date must match
+the successor's author date, or it is left alone and reported; one with a date
+but no map entry is looked up by that date instead.  Lines carrying
+``sha-map:verbatim`` are never touched, nor are files with uncommitted changes,
+nor a SHA written in the ``<new>|<old>|`` re-designation form.
+Rewritten files are committed and the push is stopped so that it can be
+re-issued with the fix included.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import socket
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 MAP_REF = 'refs/heads/sha-map'
@@ -70,6 +90,19 @@ ZERO = '0' * 40
 MAX_ATTEMPTS = 5
 NETWORK_TIMEOUT = 30
 SYNC_GUARD = 'SHA_MAP_SYNCING'
+NESTED_GUARD = 'SHA_MAP_NESTED'
+KEY_PATHS = 'hooks.shaMapPaths'
+DEFAULT_PATHS = (
+    'docs/TODO.md docs/Resolved-todos.md docs/designators TODO.md Resolved-todos.md'
+)
+VERBATIM_MARKER = 'sha-map:verbatim'
+AUTHOR_DATE = r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d'
+# A hex run of 7-40 that is not part of a longer word, a path, a UUID or the
+# <new>|<old>| re-designation form, with an optional " @<author date>" suffix.
+CITATION = re.compile(
+    rf'(?<![0-9A-Za-z_/\-|])([0-9a-f]{{7,40}})(?![0-9A-Za-z_\-|])( @({AUTHOR_DATE}))?'
+)
+MESSAGE_LINES = 40
 
 
 class GitError(Exception):
@@ -320,8 +353,8 @@ def replay(base: str, local: str) -> str:
 
 def sync() -> None:
     """Brings the local map and the configured remote's copy into agreement."""
-    if os.environ.get(SYNC_GUARD):
-        return  # this is the push that sync itself issues
+    if os.environ.get(SYNC_GUARD) or os.environ.get(NESTED_GUARD):
+        return  # this is the push that sync or repoint itself issues
     remote = config(KEY_REMOTE)
     if not remote:
         if map_tip() is not None:
@@ -370,16 +403,225 @@ def sync() -> None:
     warn(f'could not publish {MAP_REF} to {remote} {remote_ref}: {last_error}')
 
 
+@dataclass
+class Change:
+    path: Path
+    line: int
+    old: str
+    new: str
+    how: str
+
+
+def load_map() -> dict[str, list[str]]:
+    """Returns former SHA -> successor SHAs for every file on the map branch."""
+    tip = map_tip()
+    if tip is None:
+        return {}
+    paths = git('ls-tree', '-r', '--name-only', tip).split()
+    if not paths:
+        return {}
+    batch = subprocess.run(
+        ['git', 'cat-file', '--batch'],
+        input=''.join(f'{tip}:{path}\n' for path in paths).encode(),
+        capture_output=True,
+        check=True,
+    ).stdout
+    successors: dict[str, list[str]] = {}
+    pos = 0
+    for path in paths:
+        end = batch.index(b'\n', pos)
+        size = int(batch[pos:end].split()[2])
+        body = batch[end + 1 : end + 1 + size].decode()
+        pos = end + 1 + size + 1
+        new = path.split('/')[1]
+        for old in body.split():
+            successors.setdefault(old, []).append(new)
+    return successors
+
+
+def follow(
+    token: str,
+    successors: dict[str, list[str]],
+    is_live: Callable[[str], bool],
+    seen: set[str] | None = None,
+) -> str | None:
+    """Follows `token` through the map, chains included, to a live successor."""
+    seen = set() if seen is None else seen
+    for old, news in successors.items():
+        if not old.startswith(token) or old in seen:
+            continue
+        seen.add(old)
+        for new in news:
+            if is_live(new):
+                return new
+        for new in news:
+            found = follow(new, successors, is_live, seen)
+            if found is not None:
+                return found
+    return None
+
+
+def citation_files() -> list[Path]:
+    spec = config(KEY_PATHS, DEFAULT_PATHS)
+    assert spec is not None
+    tracked = git('ls-files', '--', *spec.split()).split('\n')
+    return [Path(p) for p in sorted(tracked) if p]
+
+
+def has_uncommitted_changes(path: Path) -> bool:
+    return (
+        subprocess.run(
+            ['git', 'diff', '--quiet', 'HEAD', '--', str(path)], capture_output=True
+        ).returncode
+        != 0
+    )
+
+
+def repoint_files(tip: str) -> tuple[list[Change], dict[Path, str]]:
+    """Returns the citations stale relative to `tip`, and each file's new text."""
+    successors = load_map()
+    live_cache: dict[str, bool] = {}
+    resolved_cache: dict[str, str | None] = {}
+    by_date: dict[str, list[str]] = {}
+
+    def is_live(sha: str) -> bool:
+        if sha not in live_cache:
+            live_cache[sha] = is_ancestor(sha, tip)
+        return live_cache[sha]
+
+    def resolve(token: str) -> str | None:
+        if token not in resolved_cache:
+            resolved_cache[token] = git_maybe(
+                'rev-parse', '-q', '--verify', f'{token}^{{commit}}'
+            )
+        return resolved_cache[token]
+
+    def commits_with_author_date(date: str) -> list[str]:
+        if not by_date:
+            for line in git('log', '--all', '--format=%H %aI').splitlines():
+                sha, when = line.split()
+                by_date.setdefault(when, []).append(sha)
+        return by_date.get(date, [])
+
+    changes: list[Change] = []
+    contents: dict[Path, str] = {}
+
+    def rewrite_line(path: Path, number: int, line: str) -> str:
+        def replace(match: re.Match[str]) -> str:
+            token, date = match.group(1), match.group(3)
+            full = resolve(token)
+            if full is not None and is_live(full):
+                return match.group(0)
+            new = follow(token, successors, is_live)
+            how = 'map'
+            if new is None and date:
+                live = [c for c in commits_with_author_date(date) if is_live(c)]
+                if len(live) == 1:
+                    new, how = live[0], 'author date'
+            if new is None:
+                return match.group(0)
+            new_date = git('log', '-1', '--format=%aI', new)
+            if date and date != new_date:
+                warn(
+                    f'{path}:{number}: {token} maps to {new[:7]}, whose author '
+                    f'date {new_date} is not the cited {date}; left alone'
+                )
+                return match.group(0)
+            changes.append(Change(path, number, token, new[:7], how))
+            return f'{new[:7]} @{new_date}'
+
+        return CITATION.sub(replace, line)
+
+    for path in citation_files():
+        if has_uncommitted_changes(path):
+            warn(f'{path} has uncommitted changes; its citations were not repointed')
+            continue
+        text = path.read_text()
+        lines = text.split('\n')
+        for number, line in enumerate(lines, 1):
+            if VERBATIM_MARKER not in line:
+                lines[number - 1] = rewrite_line(path, number, line)
+        new_text = '\n'.join(lines)
+        if new_text != text:
+            contents[path] = new_text
+    return changes, contents
+
+
+def repoint(args: list[str]) -> None:
+    """pre-push (or by hand): rewrites stale citations for the checked-out branch."""
+    if os.environ.get(NESTED_GUARD):
+        return  # a push issued by the commit this very command made
+    dry_run = '--dry-run' in args
+    # pre-push supplies git's ref list on stdin; by hand, --head says to use
+    # the checkout instead of waiting for input.
+    pushed = [] if '--head' in args else sys.stdin.read().splitlines()
+    current = git_maybe('symbolic-ref', '-q', 'HEAD')
+    tips: list[tuple[str, str]] = []
+    if '--head' in args:
+        tips.append(('HEAD', git('rev-parse', 'HEAD')))
+    for entry in pushed:
+        fields = entry.split()
+        if len(fields) < 4 or fields[1] == ZERO:
+            continue
+        if fields[0] != current:
+            warn(
+                f'{fields[0]} is not the checked-out branch; its citations were not repointed'
+            )
+            continue
+        tips.append((fields[0], fields[1]))
+    for ref, tip in tips:
+        changes, contents = repoint_files(tip)
+        if not changes:
+            continue
+        lines = [f'{c.path}:{c.line}: {c.old} -> {c.new} ({c.how})' for c in changes]
+        if dry_run:
+            print(f'would repoint {len(changes)} citation(s) relative to {ref}:')
+            print('\n'.join(f'  {line}' for line in lines))
+            continue
+        for path, text in contents.items():
+            path.write_text(text)
+        shown = lines[:MESSAGE_LINES]
+        if len(lines) > MESSAGE_LINES:
+            shown.append(f'... and {len(lines) - MESSAGE_LINES} more')
+        message = (
+            f'Repoint {len(changes)} stale commit citation(s) from the sha-map\n\n'
+            + '\n'.join(shown)
+        )
+        commit = subprocess.run(
+            ['git', 'commit', '--only', *map(str, contents), '-m', message],
+            env={**os.environ, NESTED_GUARD: '1'},
+            capture_output=True,
+            text=True,
+        )
+        if commit.returncode != 0:
+            warn(
+                f'rewrote {len(changes)} citation(s) in {len(contents)} file(s) but '
+                f'the commit failed; commit them yourself:\n{commit.stderr.strip()}'
+            )
+            sys.exit(1)
+        warn(
+            f'repointed {len(changes)} stale citation(s) in {len(contents)} file(s) '
+            f'and committed {git("rev-parse", "--short", "HEAD")}; this push was '
+            f'stopped so that the fix is included -- push again'
+        )
+        sys.exit(1)
+
+
 COMMANDS = {
     'record-commit': lambda args: record_commit(),
     'record-rewrite': lambda args: record_rewrite(args[0] if args else 'rewrite'),
     'sync': lambda args: sync(),
+    'repoint': repoint,
 }
 
 
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[1] not in COMMANDS:
-        print(f'usage: {Path(argv[0]).name} {{{"|".join(COMMANDS)}}}', file=sys.stderr)
+        print(
+            f'usage: {Path(argv[0]).name} {{{"|".join(COMMANDS)}}} '
+            '[--head] [--dry-run]',
+            file=sys.stderr,
+        )
         return 2
     if not enabled():
         return 0
