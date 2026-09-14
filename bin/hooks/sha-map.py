@@ -599,11 +599,14 @@ def repoint(args: list[str]) -> None:
                 f'the commit failed; commit them yourself:\n{commit.stderr.strip()}'
             )
             sys.exit(1)
-        warn(
+        done = (
             f'repointed {len(changes)} stale citation(s) in {len(contents)} file(s) '
-            f'and committed {git("rev-parse", "--short", "HEAD")}; this push was '
-            f'stopped so that the fix is included -- push again'
+            f'and committed {git("rev-parse", "--short", "HEAD")}'
         )
+        if '--head' in args:
+            warn(done)
+            continue
+        warn(f'{done}; this push was stopped so that the fix is included -- push again')
         sys.exit(1)
 
 
