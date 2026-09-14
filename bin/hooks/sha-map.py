@@ -54,19 +54,32 @@ fast-forward.  It never blocks the operation that invoked it.
 REPOINTING CITATIONS
 --------------------
 ``repoint`` runs from ``pre-push`` with git's ref list on stdin, or by hand as
-``repoint --head [--dry-run]``.  For the branch being pushed that is also
-checked out, it scans
-the citation files -- ``hooks.shaMapPaths``, default the TODO file, the
-resolved-TODO file and ``docs/designators/`` -- for commit SHAs that are no
-longer reachable from the pushed tip, follows each through the map (chains
-included) to a successor that is, and rewrites the citation as
-``<sha7> @<author date>``.  A citation that already carries a date must match
-the successor's author date, or it is left alone and reported; one with a date
-but no map entry is looked up by that date instead.  Lines carrying
-``sha-map:verbatim`` are never touched, nor are files with uncommitted changes,
-nor a SHA written in the ``<new>|<old>|`` re-designation form.
-Rewritten files are committed and the push is stopped so that it can be
-re-issued with the fix included.
+``repoint --head [--dry-run]``.  It scans the citation files --
+``hooks.shaMapPaths``, default the TODO file, the resolved-TODO file and
+``docs/designators/`` -- for commit SHAs no longer reachable from the tip being
+pushed, follows each through the map (chains included) to a successor that is,
+and rewrites the citation as ``<sha7> @<author date>``.  A citation that already
+carries a date must match the successor's author date, or it is left alone and
+reported; one with a date but no map entry is looked up by that date instead.
+Lines carrying ``sha-map:verbatim`` are never touched, nor are files with
+uncommitted changes, nor a SHA in the ``<new>|<old>|`` re-designation form.
+
+What happens to a stale citation depends on whether it can be fixed safely:
+
+* **The pushed ref is the checked-out branch.**  The files are read from the
+  working tree, rewritten and committed, and the push is stopped so that it can
+  be re-issued with the fix included.
+* **Anything else** -- ``HEAD:main``, ``<sha>:main``, or a branch checked out in
+  another worktree -- is **audited read-only**, the files being read from the
+  pushed tip itself rather than from the working tree.  Nothing is written and
+  nothing is printed when the citations are clean; when any is stale the push is
+  stopped and the offending citations are named, with the place to fix them.
+
+That split is not merely caution.  Which successor a citation resolves to is a
+function of the tip it is measured against, so a rewrite computed for one
+history and committed onto another can leave a citation naming a commit that
+the receiving branch has itself already superseded.  Writing only where the tip
+and the checkout are the same commit is what makes that impossible.
 """
 
 from __future__ import annotations
@@ -468,6 +481,53 @@ def citation_files() -> list[Path]:
     return [Path(p) for p in sorted(tracked) if p]
 
 
+def citation_files_at(tip: str) -> list[Path]:
+    """Returns the citation files present in `tip`, by the same path spec."""
+    spec = config(KEY_PATHS, DEFAULT_PATHS)
+    assert spec is not None
+    wanted = [entry.rstrip('/') for entry in spec.split()]
+    listed = git('ls-tree', '-r', '--name-only', tip).split('\n')
+    return [
+        Path(path)
+        for path in sorted(listed)
+        if path and any(path == w or path.startswith(f'{w}/') for w in wanted)
+    ]
+
+
+def sources_at(tip: str) -> dict[Path, str]:
+    """Returns each citation file's text as committed in `tip`."""
+    return {path: git('show', f'{tip}:{path}') for path in citation_files_at(tip)}
+
+
+def sources_in_worktree() -> dict[Path, str]:
+    """Returns each citation file's working-tree text, skipping dirty ones."""
+    sources: dict[Path, str] = {}
+    for path in citation_files():
+        if has_uncommitted_changes(path):
+            warn(f'{path} has uncommitted changes; its citations were not repointed')
+            continue
+        sources[path] = path.read_text()
+    return sources
+
+
+def worktree_for(ref: str, tip: str) -> Path | None:
+    """Returns the worktree holding `ref`, or failing that one sitting on `tip`.
+
+    The second test is what finds the worktree for `HEAD:main` and `<sha>:main`,
+    where the pushed ref names no branch at all.
+    """
+    root: Path | None = None
+    by_head: Path | None = None
+    for line in git('worktree', 'list', '--porcelain').splitlines():
+        if line.startswith('worktree '):
+            root = Path(line.split(' ', 1)[1])
+        elif line.startswith('HEAD ') and line.split(' ', 1)[1] == tip:
+            by_head = by_head or root
+        elif line.startswith('branch ') and line.split(' ', 1)[1] == ref:
+            return root
+    return by_head
+
+
 def has_uncommitted_changes(path: Path) -> bool:
     return (
         subprocess.run(
@@ -477,8 +537,12 @@ def has_uncommitted_changes(path: Path) -> bool:
     )
 
 
-def repoint_files(tip: str) -> tuple[list[Change], dict[Path, str]]:
-    """Returns the citations stale relative to `tip`, and each file's new text."""
+def scan(tip: str, sources: dict[Path, str]) -> tuple[list[Change], dict[Path, str]]:
+    """Returns the citations in `sources` stale relative to `tip`, and the new text.
+
+    `sources` maps each citation file to the text to examine, so one scanner
+    serves both the working tree and a pushed tip's own blobs.
+    """
     successors = load_map()
     live_cache: dict[str, bool] = {}
     resolved_cache: dict[str, str | None] = {}
@@ -532,11 +596,7 @@ def repoint_files(tip: str) -> tuple[list[Change], dict[Path, str]]:
 
         return CITATION.sub(replace, line)
 
-    for path in citation_files():
-        if has_uncommitted_changes(path):
-            warn(f'{path} has uncommitted changes; its citations were not repointed')
-            continue
-        text = path.read_text()
+    for path, text in sources.items():
         lines = text.split('\n')
         for number, line in enumerate(lines, 1):
             if VERBATIM_MARKER not in line:
@@ -547,67 +607,117 @@ def repoint_files(tip: str) -> tuple[list[Change], dict[Path, str]]:
     return changes, contents
 
 
+def repoint_files(tip: str) -> tuple[list[Change], dict[Path, str]]:
+    """Returns the working tree's citations stale relative to `tip`."""
+    return scan(tip, sources_in_worktree())
+
+
+def describe_ref(ref: str) -> str:
+    """Names a pushed ref for a message; `HEAD` and a bare SHA both arrive here."""
+    if re.fullmatch(r'[0-9a-f]{40}', ref):
+        return f'pushed commit {ref[:7]}'
+    return f'pushed ref {ref}'
+
+
+def show(lines: list[str]) -> None:
+    """Warns each line, capped so a large sweep does not bury the summary."""
+    for line in lines[:MESSAGE_LINES]:
+        warn(f'  {line}')
+    if len(lines) > MESSAGE_LINES:
+        warn(f'  ... and {len(lines) - MESSAGE_LINES} more')
+
+
+def remedy(ref: str, tip: str) -> str:
+    """Says where the citations in `ref` can actually be repointed."""
+    script = Path(__file__).resolve()
+    worktree = worktree_for(ref, tip)
+    if worktree is not None:
+        return f'cd {worktree} && {script} repoint --head'
+    if ref.startswith('refs/heads/'):
+        return f'check out {ref[len("refs/heads/") :]} in a worktree, then {script} repoint --head'
+    return f'check out {tip[:7]} in a worktree, then {script} repoint --head'
+
+
+def audit(ref: str, tip: str, dry_run: bool) -> None:
+    """Reports, without writing, the stale citations in a ref that is not HEAD.
+
+    The files are read from `tip` itself, never from the working tree: a
+    rewrite computed against one history must not be committed onto another.
+    """
+    changes, _ = scan(tip, sources_at(tip))
+    if not changes:
+        return  # clean: say nothing at all
+    warn(f'{describe_ref(ref)} carries {len(changes)} stale commit citation(s):')
+    show([f'{c.path}:{c.line}: {c.old} -> {c.new} ({c.how})' for c in changes])
+    warn('repoint them where that commit is checked out, then push again:')
+    warn(f'  {remedy(ref, tip)}')
+    if not dry_run:
+        sys.exit(1)
+
+
+def repoint_checkout(ref: str, tip: str, dry_run: bool, by_hand: bool) -> None:
+    """Rewrites and commits the working tree's stale citations, then stops the push."""
+    changes, contents = scan(tip, sources_in_worktree())
+    if not changes:
+        return
+    lines = [f'{c.path}:{c.line}: {c.old} -> {c.new} ({c.how})' for c in changes]
+    if dry_run:
+        print(f'would repoint {len(changes)} citation(s) relative to {ref}:')
+        print('\n'.join(f'  {line}' for line in lines))
+        return
+    for path, text in contents.items():
+        path.write_text(text)
+    shown = lines[:MESSAGE_LINES]
+    if len(lines) > MESSAGE_LINES:
+        shown.append(f'... and {len(lines) - MESSAGE_LINES} more')
+    message = (
+        f'Repoint {len(changes)} stale commit citation(s) from the sha-map\n\n'
+        + '\n'.join(shown)
+    )
+    commit = subprocess.run(
+        ['git', 'commit', '--only', *map(str, contents), '-m', message],
+        env={**os.environ, NESTED_GUARD: '1'},
+        capture_output=True,
+        text=True,
+    )
+    if commit.returncode != 0:
+        warn(
+            f'rewrote {len(changes)} citation(s) in {len(contents)} file(s) but '
+            f'the commit failed; commit them yourself:\n{commit.stderr.strip()}'
+        )
+        sys.exit(1)
+    done = (
+        f'repointed {len(changes)} stale citation(s) in {len(contents)} file(s) '
+        f'and committed {git("rev-parse", "--short", "HEAD")}'
+    )
+    if by_hand:
+        warn(done)
+        return
+    warn(f'{done}; this push was stopped so that the fix is included -- push again')
+    sys.exit(1)
+
+
 def repoint(args: list[str]) -> None:
-    """pre-push (or by hand): rewrites stale citations for the checked-out branch."""
+    """pre-push, or `--head` by hand: fix the checkout's citations, audit the rest."""
     if os.environ.get(NESTED_GUARD):
         return  # a push issued by the commit this very command made
     dry_run = '--dry-run' in args
-    # pre-push supplies git's ref list on stdin; by hand, --head says to use
-    # the checkout instead of waiting for input.
-    pushed = [] if '--head' in args else sys.stdin.read().splitlines()
-    current = git_maybe('symbolic-ref', '-q', 'HEAD')
-    tips: list[tuple[str, str]] = []
     if '--head' in args:
-        tips.append(('HEAD', git('rev-parse', 'HEAD')))
-    for entry in pushed:
+        repoint_checkout('HEAD', git('rev-parse', 'HEAD'), dry_run, by_hand=True)
+        return
+    # pre-push supplies "<local ref> <local sha> <remote ref> <remote sha>" per
+    # ref.  The local ref is a full refname for `git push <branch>`, the literal
+    # "HEAD" for `git push HEAD:main`, and the 40-hex sha for `git push <sha>:main`.
+    current = git_maybe('symbolic-ref', '-q', 'HEAD')
+    for entry in sys.stdin.read().splitlines():
         fields = entry.split()
         if len(fields) < 4 or fields[1] == ZERO:
-            continue
-        if fields[0] != current:
-            warn(
-                f'{fields[0]} is not the checked-out branch; its citations were not repointed'
-            )
-            continue
-        tips.append((fields[0], fields[1]))
-    for ref, tip in tips:
-        changes, contents = repoint_files(tip)
-        if not changes:
-            continue
-        lines = [f'{c.path}:{c.line}: {c.old} -> {c.new} ({c.how})' for c in changes]
-        if dry_run:
-            print(f'would repoint {len(changes)} citation(s) relative to {ref}:')
-            print('\n'.join(f'  {line}' for line in lines))
-            continue
-        for path, text in contents.items():
-            path.write_text(text)
-        shown = lines[:MESSAGE_LINES]
-        if len(lines) > MESSAGE_LINES:
-            shown.append(f'... and {len(lines) - MESSAGE_LINES} more')
-        message = (
-            f'Repoint {len(changes)} stale commit citation(s) from the sha-map\n\n'
-            + '\n'.join(shown)
-        )
-        commit = subprocess.run(
-            ['git', 'commit', '--only', *map(str, contents), '-m', message],
-            env={**os.environ, NESTED_GUARD: '1'},
-            capture_output=True,
-            text=True,
-        )
-        if commit.returncode != 0:
-            warn(
-                f'rewrote {len(changes)} citation(s) in {len(contents)} file(s) but '
-                f'the commit failed; commit them yourself:\n{commit.stderr.strip()}'
-            )
-            sys.exit(1)
-        done = (
-            f'repointed {len(changes)} stale citation(s) in {len(contents)} file(s) '
-            f'and committed {git("rev-parse", "--short", "HEAD")}'
-        )
-        if '--head' in args:
-            warn(done)
-            continue
-        warn(f'{done}; this push was stopped so that the fix is included -- push again')
-        sys.exit(1)
+            continue  # nothing to push, or a branch deletion
+        ref, tip = fields[0], fields[1]
+        if ref == current:
+            repoint_checkout(ref, tip, dry_run, by_hand=False)
+        else:
+            audit(ref, tip, dry_run)
 
 
 COMMANDS = {
