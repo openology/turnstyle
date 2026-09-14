@@ -76,12 +76,14 @@ def patch_ids_of(rev_range: str) -> dict[str, list[str]]:
 
 
 def cited_tokens(sha_map: ModuleType) -> dict[str, set[str]]:
-    """Returns every cited hex token -> the file:line places that cite it."""
+    """Returns every cited hex token -> the file:line places that cite it.
+
+    Frozen (``sha-map:verbatim``) lines are scanned too: the pair is true
+    whether or not the citation will be rewritten, and the map should know it.
+    """
     tokens: dict[str, set[str]] = collections.defaultdict(set)
     for path in sha_map.citation_files():
         for number, line in enumerate(path.read_text().splitlines(), 1):
-            if sha_map.VERBATIM_MARKER in line:
-                continue
             for match in sha_map.CITATION.finditer(line):
                 token = match.group(1)
                 if re.search('[a-f]', token):  # all-digit runs are not SHAs
