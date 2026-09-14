@@ -11,6 +11,15 @@ A session's activity is the timestamp of the newest record in its transcript,
 and the window filters on that alone.  A session whose process is still running
 but which has been idle for longer than the window is therefore *not* listed;
 ``ps-claude.py`` is what lists running processes irrespective of their age.
+
+A session can also be marked *completed*, which says the user is finished with
+it and does not intend to resume it.  ``--complete`` records the mark and
+``--uncomplete`` drops it again; either one with no session id means the
+session this command is running inside, so ``claude-sessions --complete`` typed
+at a session's own prompt marks that session.  The mark is machine-local state
+under the Claude directory, it never touches the transcript, and it is reported
+in every output mode.  Completed sessions are still listed by default;
+``--hide-completed`` and ``--only-completed`` filter on the mark.
 """
 
 import argparse
@@ -59,9 +68,17 @@ _MARKER_RE = re.compile(r'^\[Request interrupted\b[^]]*\]$')
 # How wide a free-text table cell may grow before it is elided.
 _CELL_LIMIT = 44
 
-# proc(5): starttime is field 22, and fields 1 and 2 are consumed by the split
-# on the comm field's closing parenthesis.
+# proc(5): ppid is field 4 and starttime is field 22; fields 1 and 2 are
+# consumed by the split on the comm field's closing parenthesis.
+_PPID_INDEX = 1
 _STARTTIME_INDEX = 19
+
+# Completion marks are this script's own state, so they get a directory of
+# their own rather than sharing ``sessions/``, which the harness writes to.
+_STATUS_DIR = 'session-status'
+
+# Tokens that name the session this command is running inside.
+_SELF_TOKENS = frozenset({'.', 'self', 'current'})
 
 
 def load_ps_claude() -> ModuleType:
@@ -83,6 +100,13 @@ class Running(NamedTuple):
 
     pid: int
     status: str
+
+
+class Completion(NamedTuple):
+    """A session the user has marked as finished with."""
+
+    marked_at: datetime | None
+    note: str
 
 
 class Transcript(NamedTuple):
@@ -115,6 +139,7 @@ class Session(NamedTuple):
     last_prompt: str
     input_log: str
     running: Running | None
+    completed: Completion | None
 
 
 def warn(message: str) -> None:
@@ -155,8 +180,8 @@ def format_age(delta: timedelta) -> str:
     return f'{minutes}m'
 
 
-def process_start_ticks(pid: int) -> str | None:
-    """Return ``pid``'s start time in clock ticks, or None if it is gone."""
+def process_fields(pid: int) -> list[str] | None:
+    """Return ``pid``'s /proc stat fields from the state field on, or None."""
     try:
         stat = (Path('/proc') / str(pid) / 'stat').read_text()
     except OSError:
@@ -164,7 +189,14 @@ def process_start_ticks(pid: int) -> str | None:
     # The comm field is parenthesized and may contain spaces or ')', so the
     # remaining fields are whatever follows the final ')'.
     _, _, rest = stat.rpartition(') ')
-    fields = rest.split()
+    return rest.split()
+
+
+def process_start_ticks(pid: int) -> str | None:
+    """Return ``pid``'s start time in clock ticks, or None if it is gone."""
+    fields = process_fields(pid)
+    if fields is None:
+        return None
     return fields[_STARTTIME_INDEX] if len(fields) > _STARTTIME_INDEX else None
 
 
@@ -302,9 +334,159 @@ def read_input_log(root: Path, session_id: str) -> str:
         return ''
 
 
+def read_completions(root: Path) -> dict[str, Completion]:
+    """Map session id to its completion mark, from ``session-status/``."""
+    found: dict[str, Completion] = {}
+    for entry in sorted((root / _STATUS_DIR).glob('*.json')):
+        if not _UUID_RE.match(entry.stem):
+            continue
+        try:
+            record = json.loads(entry.read_text())
+        except (OSError, ValueError):
+            warn(f'ignoring unreadable completion mark {entry}')
+            continue
+        # A mark that says ``false`` is how a session is un-completed without
+        # the file being removed; treat it exactly as an absent file.
+        if not isinstance(record, dict) or not record.get('completed'):
+            continue
+        stamp = record.get('completed_at')
+        found[entry.stem] = Completion(
+            marked_at=parse_stamp(stamp) if isinstance(stamp, str) else None,
+            note=str(record.get('note') or ''),
+        )
+    return found
+
+
+def mark_completed(root: Path, session_id: str, note: str, now: datetime) -> None:
+    """Record ``session_id`` as completed, replacing any mark it already has."""
+    directory = root / _STATUS_DIR
+    directory.mkdir(parents=True, exist_ok=True)
+    record = {
+        'session_id': session_id,
+        'completed': True,
+        'completed_at': now.isoformat(),
+        'note': note,
+    }
+    # Another session may be reading this directory at any moment, so the file
+    # is written whole and renamed over the old one rather than truncated.
+    scratch = directory / f'.{session_id}.{os.getpid()}.tmp'
+    scratch.write_text(json.dumps(record, indent=2) + '\n')
+    scratch.replace(directory / f'{session_id}.json')
+
+
+def clear_completed(root: Path, session_id: str) -> bool:
+    """Drop ``session_id``'s completion mark; False if it had none."""
+    try:
+        (root / _STATUS_DIR / f'{session_id}.json').unlink()
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        # Distinguished from the absent file above: nothing was cleared either
+        # way, but an unwritable directory is a fault rather than a no-op.
+        warn(f'cannot clear the mark for {session_id}: {exc}')
+        return False
+    return True
+
+
+def known_session_ids(root: Path) -> set[str]:
+    """Every session id with a transcript here, irrespective of any window."""
+    return {
+        path.stem
+        for project in (root / 'projects').glob('*')
+        if project.is_dir()
+        for path in project.glob('*.jsonl')
+        if _UUID_RE.match(path.stem)
+    }
+
+
+def current_session_id(root: Path) -> str | None:
+    """Return the session whose claude process is an ancestor of this one.
+
+    ``claude-sessions --complete`` typed at a session's own prompt has no id to
+    hand, and the registry under ``sessions/`` names a session per live pid, so
+    walking up the parent chain says which session this command runs inside.
+    """
+    by_pid = {run.pid: session for session, run in running_sessions(root).items()}
+    pid, seen = os.getpid(), set()
+    while pid > 1 and pid not in seen:
+        seen.add(pid)
+        if pid in by_pid:
+            return by_pid[pid]
+        fields = process_fields(pid)
+        if fields is None or len(fields) <= _PPID_INDEX:
+            return None
+        try:
+            pid = int(fields[_PPID_INDEX])
+        except ValueError:
+            return None
+    return None
+
+
+def resolve_session(token: str, known: set[str], root: Path) -> str | None:
+    """Turn a session id, a unique prefix of one, or ``.`` into a session id."""
+    if token.lower() in _SELF_TOKENS:
+        found = current_session_id(root)
+        if found is None:
+            warn('cannot tell which session this is running inside')
+        return found
+    token = token.lower()
+    if _UUID_RE.match(token):
+        # A full id is taken at face value: the transcript may simply live
+        # under a different --root, and refusing would be the wrong guess.
+        if token not in known:
+            warn(f'no transcript under {root} for {token}; marking it anyway')
+        return token
+    matches = sorted(session for session in known if session.startswith(token))
+    if not matches:
+        warn(f'no session id starts with {token!r}')
+        return None
+    if len(matches) > 1:
+        listed = ', '.join(matches[:3]) + ('...' if len(matches) > 3 else '')
+        warn(f'{token!r} matches {len(matches)} sessions: {listed}')
+        return None
+    return matches[0]
+
+
+def mark_targets(given: list[str] | None) -> list[str]:
+    """Read a ``--complete``/``--uncomplete`` value into the ids it names.
+
+    ``None`` is the flag being absent, and an empty list is the flag given with
+    no id -- which means the session this command is running inside.
+    """
+    if given is None:
+        return []
+    return given or ['.']
+
+
+def apply_marks(root: Path, args: argparse.Namespace, now: datetime) -> int:
+    """Act on ``--complete`` and ``--uncomplete``; return a failure count."""
+    if args.complete is None and args.uncomplete is None:
+        return 0
+    known = known_session_ids(root)
+    failures = 0
+    for token in mark_targets(args.complete):
+        session_id = resolve_session(token, known, root)
+        if session_id is None:
+            failures += 1
+            continue
+        mark_completed(root, session_id, args.note, now)
+        warn(f'marked {session_id} completed')
+    for token in mark_targets(args.uncomplete):
+        session_id = resolve_session(token, known, root)
+        if session_id is None:
+            failures += 1
+            continue
+        if clear_completed(root, session_id):
+            warn(f'{session_id} is no longer marked completed')
+        else:
+            warn(f'{session_id} was not marked completed')
+    return failures
+
+
 def collect_sessions(root: Path, since: datetime | None) -> list[Session]:
     """Return every session active since ``since``, oldest first."""
     live = running_sessions(root)
+    completions = read_completions(root)
     sessions: list[Session] = []
     projects = root / 'projects'
     for project in sorted(p for p in projects.glob('*') if p.is_dir()):
@@ -343,6 +525,7 @@ def collect_sessions(root: Path, since: datetime | None) -> list[Session]:
                     last_prompt=scanned.last_prompt,
                     input_log=read_input_log(root, path.stem),
                     running=live.get(path.stem),
+                    completed=completions.get(path.stem),
                 )
             )
     return sorted(sessions, key=lambda s: s.last_active)
@@ -350,7 +533,16 @@ def collect_sessions(root: Path, since: datetime | None) -> list[Session]:
 
 def print_table(sessions: list[Session], now: datetime) -> None:
     """Print one line per session, newest last."""
-    headings = ('LAST ACTIVE', 'AGE', 'TURNS', 'PID', 'DIRECTORY', 'SESSION', 'ID')
+    headings = (
+        'LAST ACTIVE',
+        'AGE',
+        'TURNS',
+        'PID',
+        'DONE',
+        'DIRECTORY',
+        'SESSION',
+        'ID',
+    )
     right = {1, 2, 3}
     rows = [headings]
     for session in sessions:
@@ -360,6 +552,7 @@ def print_table(sessions: list[Session], now: datetime) -> None:
                 format_age(now - session.last_active),
                 str(session.turns),
                 str(session.running.pid) if session.running else '-',
+                'yes' if session.completed else '-',
                 # One long path or title would otherwise pad its whole column;
                 # --long and --json carry the untruncated values.
                 one_line(collapse_home(session.cwd), _CELL_LIMIT),
@@ -403,6 +596,7 @@ def print_long(sessions: list[Session], now: datetime) -> None:
                 if session.running
                 else 'no',
             ),
+            ('completed', describe_completion(session.completed)),
             ('version', session.version or '-'),
             (
                 'input log',
@@ -416,6 +610,18 @@ def print_long(sessions: list[Session], now: datetime) -> None:
         width = max(len(name) for name, _ in fields)
         for name, value in fields:
             print(f'  {name.ljust(width)}  {value}')
+
+
+def describe_completion(mark: Completion | None) -> str:
+    """Render a completion mark for the detailed listing."""
+    if mark is None:
+        return 'no'
+    when = (
+        mark.marked_at.astimezone().strftime('%Y-%m-%d %H:%M')
+        if mark.marked_at
+        else '?'
+    )
+    return f'yes ({when})' + (f' -- {one_line(mark.note)}' if mark.note else '')
 
 
 def one_line(text: str, limit: int = 100) -> str:
@@ -442,6 +648,15 @@ def as_json(sessions: list[Session], now: datetime) -> str:
                 'turns': session.turns,
                 'pid': session.running.pid if session.running else None,
                 'status': session.running.status if session.running else None,
+                'completed': session.completed is not None,
+                'completed_at': (
+                    session.completed.marked_at.isoformat()
+                    if session.completed and session.completed.marked_at
+                    else None
+                ),
+                'completed_note': (
+                    session.completed.note or None if session.completed else None
+                ),
                 'input_log': session.input_log or None,
                 'transcript': str(session.transcript),
                 'first_prompt': session.first_prompt,
@@ -488,6 +703,40 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help='print the sessions as JSON',
     )
     parser.add_argument(
+        '--complete',
+        metavar='ID',
+        nargs='*',
+        default=None,
+        help=(
+            'mark these sessions completed, by id or unique id prefix; with no '
+            'ID, the session this command is running inside'
+        ),
+    )
+    parser.add_argument(
+        '--uncomplete',
+        metavar='ID',
+        nargs='*',
+        default=None,
+        help='drop the completion mark from these sessions, as --complete names them',
+    )
+    parser.add_argument(
+        '--note',
+        metavar='TEXT',
+        default='',
+        help='store this note alongside the marks --complete records',
+    )
+    completion = parser.add_mutually_exclusive_group()
+    completion.add_argument(
+        '--hide-completed',
+        action='store_true',
+        help='omit sessions that are marked completed',
+    )
+    completion.add_argument(
+        '--only-completed',
+        action='store_true',
+        help='list only sessions that are marked completed',
+    )
+    parser.add_argument(
         '--root',
         metavar='DIR',
         type=Path,
@@ -497,6 +746,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.long and args.json:
         parser.error('--long and --json are alternatives')
+    if args.note and args.complete is None:
+        parser.error('--note only means anything with --complete')
+    overlap = set(mark_targets(args.complete)) & set(mark_targets(args.uncomplete))
+    if overlap:
+        parser.error(
+            '--complete and --uncomplete name the same session: '
+            + ', '.join(sorted(overlap))
+        )
     return args
 
 
@@ -515,18 +772,25 @@ def main(argv: list[str] | None = None) -> int:
         warn(f'no transcripts under {args.root}')
         return 1
 
+    # Marking happens before the listing, so the listing shows its effect.
+    failures = apply_marks(args.root, args, now)
+
     sessions = collect_sessions(args.root, since)
+    if args.hide_completed:
+        sessions = [s for s in sessions if s.completed is None]
+    elif args.only_completed:
+        sessions = [s for s in sessions if s.completed is not None]
     if args.json:
         print(as_json(sessions, now))
-        return 0
+        return 1 if failures else 0
     if not sessions:
         warn(f'no sessions active in the last {args.window}')
-        return 0
+        return 1 if failures else 0
     if args.long:
         print_long(sessions, now)
     else:
         print_table(sessions, now)
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == '__main__':
