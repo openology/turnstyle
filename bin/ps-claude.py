@@ -28,7 +28,12 @@ _UNRESUMABLE = frozenset({'-', '(resumed)'})
 _EXIT_POLL_SECONDS = 0.05
 _EXIT_TIMEOUT_SECONDS = 30.0
 
-_PROGRAM = 'ps-claude'
+# The name as invoked rather than a hardcoded guess at it: the file is on PATH
+# under its own name, extension included, so a hardcoded 'ps-claude' would
+# tell the reader to type a command that does not exist.  When this module is
+# imported by a sibling script, the name is that script's, which is right:
+# it is the program the message is actually coming from.
+_PROGRAM = Path(sys.argv[0]).name or 'ps-claude.py'
 
 
 class Process(NamedTuple):
@@ -274,7 +279,6 @@ def restart(pid: int, dry_run: bool) -> int:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse the command line."""
     parser = argparse.ArgumentParser(
-        prog=_PROGRAM,
         description=__doc__.splitlines()[0],
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
