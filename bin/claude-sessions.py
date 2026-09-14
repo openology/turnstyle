@@ -15,10 +15,10 @@ but which has been idle for longer than the window is therefore *not* listed;
 A session can also be marked *completed*, which says the user is finished with
 it and does not intend to resume it.  ``--complete`` records the mark and
 ``--uncomplete`` drops it again; either one with no session id means the
-session this command is running inside, so ``claude-sessions --complete`` typed
-at a session's own prompt marks that session.  The mark is machine-local state
-under the Claude directory, it never touches the transcript, and it is reported
-in every output mode.  Completed sessions are still listed by default;
+session this command is running inside, so ``claude-sessions.py --complete``
+typed at a session's own prompt marks that session.  The mark is machine-local
+state under the Claude directory, it never touches the transcript, and it is
+reported in every output mode.  Completed sessions are still listed by default;
 ``--hide-completed`` and ``--only-completed`` filter on the mark.
 """
 
@@ -402,7 +402,7 @@ def known_session_ids(root: Path) -> set[str]:
 def current_session_id(root: Path) -> str | None:
     """Return the session whose claude process is an ancestor of this one.
 
-    ``claude-sessions --complete`` typed at a session's own prompt has no id to
+    ``claude-sessions.py --complete`` typed at a session's prompt has no id to
     hand, and the registry under ``sessions/`` names a session per live pid, so
     walking up the parent chain says which session this command runs inside.
     """
