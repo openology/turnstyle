@@ -33,7 +33,10 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, NamedTuple
 
-_PROGRAM = 'claude-sessions'
+# The name as invoked rather than a hardcoded guess at it: the file is on PATH
+# under its own name, extension included, so a hardcoded 'claude-sessions'
+# would tell the reader to type a command that does not exist.
+_PROGRAM = Path(sys.argv[0]).name or 'claude-sessions.py'
 
 _UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 
@@ -671,7 +674,6 @@ def as_json(sessions: list[Session], now: datetime) -> str:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse the command line."""
     parser = argparse.ArgumentParser(
-        prog=_PROGRAM,
         description=__doc__.split('\n\n')[0],
         epilog=(
             'Durations accept a unit -- 90m, 2h, 3d, 1w -- and default to hours '
