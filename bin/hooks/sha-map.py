@@ -66,14 +66,20 @@ uncommitted changes, nor a SHA in the ``<new>|<old>|`` re-designation form.
 
 What happens to a stale citation depends on whether it can be fixed safely:
 
-* **The pushed ref is the checked-out branch.**  The files are read from the
-  working tree, rewritten and committed, and the push is stopped so that it can
-  be re-issued with the fix included.
-* **Anything else** -- ``HEAD:main``, ``<sha>:main``, or a branch checked out in
-  another worktree -- is **audited read-only**, the files being read from the
-  pushed tip itself rather than from the working tree.  Nothing is written and
-  nothing is printed when the citations are clean; when any is stale the push is
-  stopped and the offending citations are named, with the place to fix them.
+* **The pushed ref names this checkout** -- the checked-out branch's own
+  refname, the literal ``HEAD`` as in ``git push origin HEAD:main``, or the
+  checkout's SHA as in ``git push origin <sha>:main``.  The files are read from
+  the working tree, rewritten and committed, and the push is stopped so that it
+  can be re-issued with the fix included.  After the SHA spelling the re-issued
+  command has to name ``HEAD`` or the new commit, since the fix sits on top of
+  the SHA that was named.
+* **Anything else** -- a branch checked out in another worktree, or none -- is
+  **audited read-only**, the files being read from the pushed tip itself rather
+  than from the working tree.  Nothing is written and nothing is printed when
+  the citations are clean; when any is stale the push is stopped and the
+  offending citations are named, with the place to fix them.  A branch that
+  merely happens to sit on the same commit as this checkout is audited too, not
+  written: a fix committed here would land on this branch, never on that one.
 
 That split is not merely caution.  Which successor a citation resolves to is a
 function of the tip it is measured against, so a rewrite computed for one
@@ -638,6 +644,21 @@ def remedy(ref: str, tip: str) -> str:
     return f'check out {tip[:7]} in a worktree, then {script} repoint --head'
 
 
+def names_checkout(ref: str, tip: str, current: str | None, head: str) -> bool:
+    """Reports whether a pushed ref is just another spelling of this checkout.
+
+    Three spellings reach the same commit: the checked-out branch's own
+    refname, the literal ``HEAD``, and the commit's SHA.  A *different* branch
+    that merely happens to sit on the same commit is excluded, because a fix
+    committed here lands on this branch and never on that one, so pushing it
+    again would find the same citations stale all over again.
+    """
+    if ref == current:
+        return True
+    spells_a_commit = ref == 'HEAD' or re.fullmatch(r'[0-9a-f]{40}', ref)
+    return tip == head and bool(spells_a_commit)
+
+
 def audit(ref: str, tip: str, dry_run: bool) -> None:
     """Reports, without writing, the stale citations in a ref that is not HEAD.
 
@@ -693,7 +714,16 @@ def repoint_checkout(ref: str, tip: str, dry_run: bool, by_hand: bool) -> None:
     if by_hand:
         warn(done)
         return
-    warn(f'{done}; this push was stopped so that the fix is included -- push again')
+    again = 'push again'
+    if re.fullmatch(r'[0-9a-f]{40}', ref):
+        # The command named a SHA, and the fix is a commit on top of it, so
+        # re-issuing it verbatim would push the unfixed commit once more.
+        again = (
+            f'push again naming HEAD or the new commit '
+            f'{git("rev-parse", "--short", "HEAD")}, since {ref[:7]} does not '
+            f'carry the fix'
+        )
+    warn(f'{done}; this push was stopped so that the fix is included -- {again}')
     sys.exit(1)
 
 
@@ -709,12 +739,13 @@ def repoint(args: list[str]) -> None:
     # ref.  The local ref is a full refname for `git push <branch>`, the literal
     # "HEAD" for `git push HEAD:main`, and the 40-hex sha for `git push <sha>:main`.
     current = git_maybe('symbolic-ref', '-q', 'HEAD')
+    head = git('rev-parse', 'HEAD')
     for entry in sys.stdin.read().splitlines():
         fields = entry.split()
         if len(fields) < 4 or fields[1] == ZERO:
             continue  # nothing to push, or a branch deletion
         ref, tip = fields[0], fields[1]
-        if ref == current:
+        if names_checkout(ref, tip, current, head):
             repoint_checkout(ref, tip, dry_run, by_hand=False)
         else:
             audit(ref, tip, dry_run)
