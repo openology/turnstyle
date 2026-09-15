@@ -61,8 +61,11 @@ pushed, follows each through the map (chains included) to a successor that is,
 and rewrites the citation as ``<sha7> @<author date>``.  A citation that already
 carries a date must match the successor's author date, or it is left alone and
 reported; one with a date but no map entry is looked up by that date instead.
-Lines carrying ``sha-map:verbatim`` are never touched, nor are files with
-uncommitted changes, nor a SHA in the ``<new>|<old>|`` re-designation form.
+A citation prefixed with ``@@`` is frozen and never followed, nor are files
+with uncommitted changes, nor a SHA in the ``<new>|<old>|`` re-designation
+form.  The ``@@`` sigil freezes one token, so a line may hold a frozen
+historical SHA and a live citation that still tracks; it replaces the retired
+``sha-map:verbatim`` line marker, which could only freeze the whole line.
 
 What happens to a stale citation depends on whether it can be fixed safely:
 
@@ -114,11 +117,18 @@ KEY_PATHS = 'hooks.shaMapPaths'
 DEFAULT_PATHS = (
     'docs/TODO.md docs/Resolved-todos.md docs/designators TODO.md Resolved-todos.md'
 )
-VERBATIM_MARKER = 'sha-map:verbatim'
+# Prefixing a citation with this freezes that one token: the SHA is quoted
+# deliberately -- a worked example, or a record of what a rotted SHA used to be
+# -- so following it to a successor would destroy the very thing it records.
+# It replaces the retired `sha-map:verbatim`, which could only freeze a whole
+# line and so forced the live citations sharing that line to go stale with it.
+SIGIL = '@@'
 AUTHOR_DATE = r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d'
 # A hex run of 7-40 that is not part of a longer word, a path, a UUID or the
-# <new>|<old>| re-designation form, with an optional " @<author date>" suffix.
+# <new>|<old>| re-designation form, and is not frozen by a preceding SIGIL,
+# with an optional " @<author date>" suffix.
 CITATION = re.compile(
+    rf'(?<!{re.escape(SIGIL)})'
     rf'(?<![0-9A-Za-z_/\-|])([0-9a-f]{{7,40}})(?![0-9A-Za-z_\-|])( @({AUTHOR_DATE}))?'
 )
 MESSAGE_LINES = 40
@@ -605,8 +615,7 @@ def scan(tip: str, sources: dict[Path, str]) -> tuple[list[Change], dict[Path, s
     for path, text in sources.items():
         lines = text.split('\n')
         for number, line in enumerate(lines, 1):
-            if VERBATIM_MARKER not in line:
-                lines[number - 1] = rewrite_line(path, number, line)
+            lines[number - 1] = rewrite_line(path, number, line)
         new_text = '\n'.join(lines)
         if new_text != text:
             contents[path] = new_text

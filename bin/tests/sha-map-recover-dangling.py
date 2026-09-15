@@ -22,8 +22,8 @@ write-once, so a wrong pair is permanent.  A cited SHA that does not exist
 here at all -- a session id, or a commit from another machine -- cannot be
 recovered here and is only counted.
 
-Dry run by default; ``--apply`` records the confident pairs.  Freeze lines that
-quote former SHAs as history with ``sha-map:verbatim`` BEFORE running
+Dry run by default; ``--apply`` records the confident pairs.  Freeze SHAs that
+are quoted as history with the ``@@`` sigil BEFORE running
 ``sha-map.py repoint --head`` afterwards, or they will be rewritten too.
 """
 
@@ -78,7 +78,7 @@ def patch_ids_of(rev_range: str) -> dict[str, list[str]]:
 def cited_tokens(sha_map: ModuleType) -> dict[str, set[str]]:
     """Returns every cited hex token -> the file:line places that cite it.
 
-    Frozen (``sha-map:verbatim``) lines are scanned too: the pair is true
+    Frozen (``@@``-prefixed) citations are scanned too: the pair is true
     whether or not the citation will be rewritten, and the map should know it.
     """
     tokens: dict[str, set[str]] = collections.defaultdict(set)
