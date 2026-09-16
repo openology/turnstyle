@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Tests the ``@@`` citation sigil in ``bin/hooks/sha-map.py``.
 
-The sigil freezes a single SHA so that ``repoint`` never follows it, replacing
-the retired ``sha-map:verbatim`` line marker.  The cases below pin the two
-things that made the marker inadequate: a line must be able to hold a frozen
-historical SHA beside a live citation that still tracks, and a line that merely
-*mentions* the freezing mechanism must not thereby freeze itself.
+The sigil freezes a single SHA so that ``repoint`` never follows it.  The cases
+below pin the two properties that matter: a line may hold a frozen historical
+SHA beside a live citation that still tracks, and nothing but the sigil itself
+freezes a citation -- prose on a line, whatever it says, has no such power.
 """
 
 from __future__ import annotations
@@ -63,13 +62,12 @@ class SigilFreezesOneToken(unittest.TestCase):
         self.assertEqual(cited(f'{SIGIL}aca539d FKA {SIGIL}9679454'), [])
 
 
-class RetiredMarkerHasNoEffect(unittest.TestCase):
-    def test_marker_no_longer_exists(self) -> None:
-        self.assertFalse(hasattr(sha_map, 'VERBATIM_MARKER'))
-
-    def test_mentioning_the_old_marker_does_not_freeze_the_line(self) -> None:
-        """The hazard that motivated the change: self-freezing by mention."""
-        self.assertEqual(cited(f'sha-map:verbatim used to freeze {SHA}'), [SHA])
+class OnlyTheSigilFreezes(unittest.TestCase):
+    def test_prose_on_a_line_does_not_freeze_its_citations(self) -> None:
+        """No line-level marker exists: freezing is per-token and explicit."""
+        for prose in ('quoted here on purpose', 'do not repoint this line'):
+            with self.subTest(prose=prose):
+                self.assertEqual(cited(f'{prose}: {SHA}'), [SHA])
 
 
 class PreExistingExclusionsSurvive(unittest.TestCase):

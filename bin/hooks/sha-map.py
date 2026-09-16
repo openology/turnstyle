@@ -64,8 +64,7 @@ reported; one with a date but no map entry is looked up by that date instead.
 A citation prefixed with ``@@`` is frozen and never followed, nor are files
 with uncommitted changes, nor a SHA in the ``<new>|<old>|`` re-designation
 form.  The ``@@`` sigil freezes one token, so a line may hold a frozen
-historical SHA and a live citation that still tracks; it replaces the retired
-``sha-map:verbatim`` line marker, which could only freeze the whole line.
+historical SHA and a live citation that still tracks.
 
 What happens to a stale citation depends on whether it can be fixed safely:
 
@@ -120,8 +119,6 @@ DEFAULT_PATHS = (
 # Prefixing a citation with this freezes that one token: the SHA is quoted
 # deliberately -- a worked example, or a record of what a rotted SHA used to be
 # -- so following it to a successor would destroy the very thing it records.
-# It replaces the retired `sha-map:verbatim`, which could only freeze a whole
-# line and so forced the live citations sharing that line to go stale with it.
 SIGIL = '@@'
 AUTHOR_DATE = r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d'
 # A hex run of 7-40 that is not part of a longer word, a path, a UUID or the
