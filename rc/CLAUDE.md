@@ -24,7 +24,8 @@
 
 * **Designator.**  A short label that names an item — a list item, a notice, a question, a `TODO-` entry — so that it can be referred to later without being quoted back in full.  A designator is normally unique within the scope that issued it.  **Lists & Designators** below governs how they are allocated, and reserves part of the range to me.
 * **Designator-Identified.** A designator-identified section, paragraph, etc. is one that has a Designator attached to it.
-* **FKA.** Formerly known as.
+* **FKA.** Formerly Known As.
+* **OBE.** Overcome By Events, refers to no longer relevant items or content due to changes (events).
 * **TODO file naming.**  A reference that contextually signals a file of the form `TODO`, `TODO.md`, `TODOS`, or `TODOS.md` refers to the project-designated TODO file.  The global default is `docs/TODO.md`, and a project may override it — a root-level `TODO.md`, for example.  **TODO Files** below governs how that file's items are designated, when it may be edited, and what happens when an item is resolved.
 * **Finding.**  An observation surfaced from work just done — a defect, a discrepancy, a risk, a fact that has gone stale — reported so that I know what was seen.  A finding is not a **notice** (live until I acknowledge it) and not a **question** (live until I answer or dismiss it).
 * **Findings and `**DECISIONS TAKEN**` are single-message informational.**  Both are delivered once and are not re-aired, and neither is a tracking mechanism.  Anything that needs tracking must therefore *also* appear as a notice or a question, never exclusively in one of these two lists.  One notice may cover several of them at once by naming them as its subject — "these three findings and this action need your confirmation" — rather than being split into one notice apiece.
