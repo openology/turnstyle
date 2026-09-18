@@ -1,5 +1,6 @@
 # Global Instructions
 
+* **Assume concurrent edits may occur, deliberately or accidentally.** You must assume that I might edit files manually or using another session during any of your turns.  Typically, this is deliberate (examples: a. sometimes I run two sessions on orthogonal sets of files, b. sometimes I edit files while you are working to complement your work).  Sometimes I may accidentally confuse terminals and edit files in your worktree or modify your Git index, while thinking I am working in a different worktree or on a different computer.  Before committing, compare `git status` and `git diff --cached` against what you changed yourself; anything you did not change is a sign of a concurrent edit.  The correct way to handle this is to issue a NOTICE if it seems harmless or to halt, explain the situation and ask for direction if you have concerns.
 * **Wrapping `CLAUDE.md` lines.**  Do not wrap lines in `CLAUDE.md` files unless the file is already wrapped, in which case attempt to match the file's existing convention.
 * **Ambiguity blocks; ask rather than guess.**  See **Ambiguity & Derived Decisions** below for what counts as ambiguity, what counts as a decision you may take on your own, and what to do about each.  That section is the whole of the rule — do not act on a shorter paraphrase of it.
 * **Project rules override these global rules on conflict.** When a project's `CLAUDE.md` / `STYLE.md` / `.claude` rules contradict a default or instruction in this file, the project rule wins. This file is the baseline; projects refine it.
@@ -379,6 +380,13 @@ If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.m
   * **Omitting it is silent; never report it.** As with the commit-message trailers above, this rule is settled policy: leaving the footer out earns no end-of-response **NOTICES** item, no `**DECISIONS TAKEN**` line, and no remark in chat or in a PR summary, and is not to be treated as anything that would compel promotion under *Notices & Questions*.
 
 ## Committing
+
+### Deliberate and explicit file selection (concurrent edits are occurring)
+* **Only commit explicitly specified files.**  When committing, use `git commit --only` with explicitly specified files; see *Scope the commit with `--only`* under *Mechanics* below.
+  * **Use glob or other matches only to populate the file list, and vet it before committing.** It is okay to use `ls <some-dir>/*.<filetype>` to create a list of files, but never run `git add <some-dir>/*.<filetype>` as this may include unexpected files.
+  * **Never use `git add -A`.**
+  * **Avoid `git add -u`; it is permissible only with explicit vetting.**  `git commit --only` makes staging unnecessary, and `git add -u` stages every tracked modification in this worktree, including edits made by me or by another session working here.  If you use it anyway, check staged files explicitly and verify every filename against expectations.
+* **Never sweep up files someone else created, edited or staged without explicit user permission.** Always halt to ask me before staging or committing such files, whether they were already dirty when the session started or were changed during your turn.
 
 ### Criteria — whether / when / what (the editorial decision)
 * **Commit per requested change:** The default unit of commitment is the *request*, not the *session*. Every request that changes tracked files should end with at least one `git commit` of that work — a prompt like "change X so that Y" should generally leave a commit behind once the work is coherent and (where applicable) tested. Do not lean on "the session might still be ongoing" to defer committing: treat each completed request as its own commit boundary. Never leave a completed request's changes sitting uncommitted in the working tree. If in doubt about whether a commit was wanted, make it, then ask whether to undo it (`git reset`/`git revert`) rather than leaving the work uncommitted.
