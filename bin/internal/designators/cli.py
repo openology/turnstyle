@@ -1,0 +1,401 @@
+"""The ``desig`` command line.  ``desig --help`` lists the commands.
+
+Exit status: 0 done, 1 refused (nothing changed), 2 usage error, 3 the user must
+decide (nothing changed; the message is the question to put to them).
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+from . import DecisionNeededError, RefusedError
+from .designator import next_series
+from .gitutil import cite, is_ignored
+from .record import ITEM_KINDS, Record, load, open_record
+from .report import render, tier
+from .session import Session, discover
+
+EXIT_REFUSED = 1
+EXIT_USAGE = 2
+EXIT_DECISION = 3
+
+DESCRIPTION = """\
+Mechanical designator bookkeeping for an agent session.  Writes the session
+record docs/designators/<session-id>.tsv and prints the end-of-response report
+from it.  The session comes from $CLAUDE_CODE_SESSION_ID and the turn from the
+session's user-inputs log, so neither is ever typed by hand.
+
+Design, interpretation rules and maintenance: docs/desig-design.md in ~/stuff.
+"""
+
+APPLY_HELP = """\
+One operation per line; blank lines and lines starting with # are skipped:
+  note <text>           ask <text>            decide <text>
+  sub <id> <text>       extend <id> <text>    answer <id> <text>
+  ack|retire|close|dismiss <id or range> ...
+  redesignate <id>      list <heading>        reserve <series> <heading>
+All lines are checked and applied together; if any fails, nothing is written.
+"""
+
+
+def _session(args: argparse.Namespace) -> Session:
+    return discover(args.session, args.turn, args.root)
+
+
+def _change(args: argparse.Namespace, body: Callable[[Record, str], list[str]]) -> int:
+    """Runs one change against the session record and prints what it did."""
+    session = _session(args)
+    turn = session.require_turn()
+    with open_record(session, write=True) as record:
+        lines = body(record, turn)
+    print('\n'.join(lines))
+    return 0
+
+
+def _closed(outcomes: list) -> list[str]:
+    return [f'{row.label} {outcome}' for row, outcome in outcomes]
+
+
+def cmd_item(args: argparse.Namespace) -> int:
+    return _change(args, lambda r, t: [r.add_item(args.kind, args.text, t).label])
+
+
+def cmd_sub(args: argparse.Namespace) -> int:
+    return _change(args, lambda r, t: [r.add_sub(args.id, args.text, t).label])
+
+
+def cmd_extend(args: argparse.Namespace) -> int:
+    return _change(args, lambda r, t: [r.extend(args.id, args.text, t).label + '-ext'])
+
+
+def cmd_revise(args: argparse.Namespace) -> int:
+    return _change(
+        args,
+        lambda r, t: [
+            r.revise(args.id, args.text, t, args.dropped, args.authority).label
+        ],
+    )
+
+
+def cmd_close(args: argparse.Namespace) -> int:
+    return _change(
+        args, lambda r, t: _closed(r.close(args.refs, args.verb, t, args.why))
+    )
+
+
+def cmd_answer(args: argparse.Namespace) -> int:
+    return _change(
+        args, lambda r, t: _closed(r.close([args.id], 'answer', t, args.text))
+    )
+
+
+def cmd_redesignate(args: argparse.Namespace) -> int:
+    return _change(args, lambda r, t: [r.redesignate(args.id, t).label])
+
+
+def cmd_list_new(args: argparse.Namespace) -> int:
+    return _change(args, lambda r, t: [r.add_list(args.heading, t).label])
+
+
+def cmd_list_reserve(args: argparse.Namespace) -> int:
+    def body(record: Record, turn: str) -> list[str]:
+        row = record.reserve(args.series, args.heading, turn)
+        return (
+            [f'{args.series.upper()} already used; unchanged']
+            if row is None
+            else [row.label]
+        )
+
+    return _change(args, body)
+
+
+def _pairs(values: list[str] | None, flag: str) -> list[tuple[str, str]]:
+    pairs = []
+    for value in values or []:
+        ref, sep, text = value.partition('=')
+        if not sep or not text.strip():
+            raise RefusedError(f'{flag} takes ID=TEXT, not {value!r}.')
+        pairs.append((ref.strip(), text.strip()))
+    return pairs
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    session = _session(args)
+    with open_record(session, write=False) as record:
+        for problem in record.problems:
+            print(f'desig: warning: {problem}', file=sys.stderr)
+        text = render(
+            record,
+            session,
+            _pairs(args.likely, '--likely'),
+            _pairs(args.warn, '--warn'),
+        )
+    print(text)
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    session = _session(args)
+    path = session.record_path
+    print(f'session  {session.session_id}  ({session.title or "unnamed"})')
+    print(f'turn     {session.turn or "unknown -- pass --turn"}')
+    print(f'root     {session.root}  (branch {session.branch})')
+    print(
+        f'log      {session.relative(session.log_path) if session.log_path else "none"}'
+    )
+    if not path.exists():
+        print(f'record   {session.relative(path)}  (not created yet)')
+        return 0
+    record = load(path)
+    live = [r for r in record.rows if r.kind in ITEM_KINDS and r.live]
+    notices = sum(r.kind == 'N' for r in live)
+    tiers = {
+        'full': 'every item in full',
+        'line': 'one line each',
+        'bulk': 'one line each, bulk-retirement marker, likely-resolved section',
+    }
+    print(f'record   {session.relative(path)}')
+    print(
+        f'live     {notices} notices, {len(live) - notices} questions: '
+        f'{tiers[tier(len(live))]}'
+    )
+    print(f'next     {next_series(record.used_series())}  (the next fresh series)')
+    if session.is_discard:
+        print('discard  yes: never commit the log or the record')
+    return 0
+
+
+def cmd_paths(args: argparse.Namespace) -> int:
+    """The session files to name in ``git commit --only``, one per line."""
+    session = _session(args)
+    if session.is_discard:
+        print(
+            'desig: DISCARD session: commit neither the log nor the record.',
+            file=sys.stderr,
+        )
+        return 0
+    for path in (session.log_path, session.record_path):
+        if path is None or not path.exists():
+            continue
+        shown = session.relative(path)
+        if shown == str(path):
+            print(
+                f'desig: {path} lies outside {session.root}; not listed.',
+                file=sys.stderr,
+            )
+        elif is_ignored(path, session.root):
+            print(f'desig: {shown} is git-ignored; not listed.', file=sys.stderr)
+        else:
+            print(shown)
+    return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    path = Path(args.file) if args.file else _session(args).record_path
+    problems = load(path).check()
+    for problem in problems:
+        print(f'{path}: {problem}')
+    if not problems:
+        print(f'OK: {path}')
+    return EXIT_REFUSED if problems else 0
+
+
+def cmd_cite(args: argparse.Namespace) -> int:
+    for rev in args.revs:
+        print(cite(rev, Path.cwd()))
+    return 0
+
+
+def _apply_line(record: Record, turn: str, verb: str, rest: str) -> str:
+    """One line of ``desig apply``: returns what it did."""
+    first, _, tail = rest.partition(' ')
+    if verb in ('note', 'ask', 'decide'):
+        kind = {'note': 'N', 'ask': 'Q', 'decide': 'D'}[verb]
+        return record.add_item(kind, rest, turn).label
+    if verb == 'sub':
+        return record.add_sub(first, tail, turn).label
+    if verb == 'extend':
+        return record.extend(first, tail, turn).label + '-ext'
+    if verb == 'answer':
+        return '; '.join(_closed(record.close([first], 'answer', turn, tail)))
+    if verb in ('ack', 'retire', 'close', 'dismiss'):
+        return '; '.join(_closed(record.close(rest.split(), verb, turn)))
+    if verb == 'redesignate':
+        return record.redesignate(rest.strip(), turn).label
+    if verb == 'list':
+        return record.add_list(rest, turn).label
+    row = record.reserve(first, tail, turn)  # verb == 'reserve'
+    return f'{first.upper()} already used; unchanged' if row is None else row.label
+
+
+APPLY_VERBS = {
+    'note': 1,
+    'ask': 1,
+    'decide': 1,
+    'sub': 2,
+    'extend': 2,
+    'answer': 2,
+    'ack': 1,
+    'retire': 1,
+    'close': 1,
+    'dismiss': 1,
+    'redesignate': 1,
+    'list': 1,
+    'reserve': 2,
+}
+
+
+def cmd_apply(args: argparse.Namespace) -> int:
+    ops = []
+    for number, line in enumerate(sys.stdin.read().splitlines(), start=1):
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        verb, _, rest = line.partition(' ')
+        rest = rest.strip()
+        if verb not in APPLY_VERBS or len(rest.split(' ', 1)) < APPLY_VERBS[verb]:
+            print(f'desig apply: line {number}: cannot parse {line!r}', file=sys.stderr)
+            print(APPLY_HELP, file=sys.stderr)
+            return EXIT_USAGE
+        ops.append((verb, rest))
+    if not ops:
+        print('desig apply: no operations given on standard input', file=sys.stderr)
+        return EXIT_USAGE
+    return _change(
+        args, lambda r, t: [f'{v} -> {_apply_line(r, t, v, rest)}' for v, rest in ops]
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog='desig',
+        description=DESCRIPTION,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        '--session',
+        help='session id or unique prefix (default: $CLAUDE_CODE_SESSION_ID)',
+    )
+    parser.add_argument(
+        '--turn', help='turn id <turn>.<stamp> (default: newest in the session log)'
+    )
+    parser.add_argument(
+        '--root', type=Path, help='project root holding docs/designators/'
+    )
+    sub = parser.add_subparsers(dest='command', required=True, metavar='COMMAND')
+
+    for name, kind, what in (
+        ('note', 'N', 'a notice'),
+        ('ask', 'Q', 'a question'),
+        ('decide', 'D', 'a decision taken'),
+    ):
+        p = sub.add_parser(name, help=f'record {what}; prints its designator (M1)')
+        p.add_argument('text')
+        p.set_defaults(handler=cmd_item, kind=kind)
+
+    p = sub.add_parser('sub', help='add a sub-item to a live item: H2 -> H2.a')
+    p.add_argument('id')
+    p.add_argument('text')
+    p.set_defaults(handler=cmd_sub)
+
+    p = sub.add_parser(
+        'extend', help='grow a live item with a new instance (ORIGINAL/EXT)'
+    )
+    p.add_argument('id')
+    p.add_argument('text')
+    p.set_defaults(handler=cmd_extend)
+
+    p = sub.add_parser(
+        'revise', help='rewrite a summary behind the revision guard (M11)'
+    )
+    p.add_argument('id')
+    p.add_argument('text')
+    p.add_argument('--dropped', help='what the new text drops')
+    p.add_argument('--authority', help='where the user sanctioned dropping it')
+    p.set_defaults(handler=cmd_revise)
+
+    for verb, what in (
+        ('ack', 'acknowledge notices (a read-receipt only, on questions)'),
+        ('retire', 'retire notices or questions'),
+        ('close', 'close notices or questions'),
+        ('dismiss', 'dismiss questions'),
+    ):
+        p = sub.add_parser(verb, help=what)
+        p.add_argument(
+            'refs', nargs='+', metavar='ID', help='designator or range KK1-KK7'
+        )
+        p.add_argument('--why', help='note appended to each row')
+        p.set_defaults(handler=cmd_close, verb=verb)
+
+    p = sub.add_parser('answer', help='record the answer to a question')
+    p.add_argument('id')
+    p.add_argument('text', help='the answer, as given')
+    p.set_defaults(handler=cmd_answer)
+
+    p = sub.add_parser('redesignate', help='give a live item a new designator: S8 (H4)')
+    p.add_argument('id')
+    p.set_defaults(handler=cmd_redesignate)
+
+    p = sub.add_parser('list', help='chat-list letters (M2)')
+    list_sub = p.add_subparsers(dest='list_command', required=True, metavar='ACTION')
+    q = list_sub.add_parser(
+        'new', help='allocate the next series for a list; prints it'
+    )
+    q.add_argument('heading')
+    q.set_defaults(handler=cmd_list_new)
+    q = list_sub.add_parser('reserve', help='record a series as spoken for')
+    q.add_argument('series')
+    q.add_argument('heading', help='the list heading, or why the series is spoken for')
+    q.set_defaults(handler=cmd_list_reserve)
+
+    p = sub.add_parser(
+        'report', help='print the end-of-response report, to paste verbatim'
+    )
+    p.add_argument(
+        '--likely',
+        action='append',
+        metavar='ID=WHY',
+        help='likely-resolved item (11+ live)',
+    )
+    p.add_argument(
+        '--warn', action='append', metavar='ID=TEXT', help='warning re-flagging an item'
+    )
+    p.set_defaults(handler=cmd_report)
+
+    p = sub.add_parser('status', help='session, turn, live counts and tier')
+    p.set_defaults(handler=cmd_status)
+
+    p = sub.add_parser('paths', help='session files to name in git commit --only')
+    p.set_defaults(handler=cmd_paths)
+
+    p = sub.add_parser('check', help='check a record against the format')
+    p.add_argument('--file', help="record to check (default: this session's)")
+    p.set_defaults(handler=cmd_check)
+
+    p = sub.add_parser('cite', help='print <sha7> @<author date> for commits')
+    p.add_argument('revs', nargs='+', metavar='REV')
+    p.set_defaults(handler=cmd_cite)
+
+    p = sub.add_parser(
+        'apply',
+        help='apply a batch of operations from standard input, all or nothing',
+        description=APPLY_HELP,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.set_defaults(handler=cmd_apply)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.handler(args)
+    except RefusedError as err:
+        print(f'desig: refused: {err}', file=sys.stderr)
+        return EXIT_REFUSED
+    except DecisionNeededError as err:
+        print(f"desig: needs the user's decision: {err}", file=sys.stderr)
+        return EXIT_DECISION

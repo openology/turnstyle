@@ -1,0 +1,24 @@
+"""Mechanical designator bookkeeping for agent sessions: the ``desig`` command.
+
+The rules implemented here live in rc/global_CLAUDE.md.  The gaps those rules
+leave, the interpretation rules that fill them (M1-M12), the architecture, and
+how to maintain this package are in docs/desig-design.md.  Where this code and
+those documents disagree, the code is wrong (interpretation rule M12).
+"""
+
+from __future__ import annotations
+
+
+class RefusedError(Exception):
+    """The request breaks a rule or cannot be carried out; nothing was changed.
+
+    ``desig`` exits with status 1.  The agent can usually correct the call itself.
+    """
+
+
+class DecisionNeededError(Exception):
+    """A mechanical rule ran out and the user must decide; nothing was changed.
+
+    ``desig`` exits with status 3.  The message is phrased so that the agent can put
+    it to the user as a question rather than guess an answer.
+    """

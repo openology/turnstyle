@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""Tests for ``desig`` (bin/desig, bin/internal/designators/).
+
+Each class pins one rule from rc/global_CLAUDE.md or one interpretation rule
+from docs/desig-design.md, so that a failure names the rule it breaks.  Run with
+``python3 bin/tests/test_desig.py``.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / 'bin' / 'internal'))
+
+from designators import DecisionNeededError, RefusedError, cli  # noqa: E402
+from designators import session as session_mod  # noqa: E402
+from designators.designator import (  # noqa: E402
+    next_series,
+    parse,
+    parse_range,
+    sub_marker,
+    successor,
+)
+from designators.record import Record, open_record  # noqa: E402
+from designators.report import one_line, render  # noqa: E402
+from designators.session import Session  # noqa: E402
+
+SID = '11111111-2222-3333-4444-555555555555'
+T1 = '1.20260101T000000'
+T2 = '2.20260102T000000'
+HEADER = 'designator\tkind\tstate\tborn\tclosed\tsummary'
+
+
+def make_record(rows: str = '') -> Record:
+    return Record(Path('/nonexistent/x.tsv'), f'# c\n{HEADER}\n{rows}')
+
+
+def make_session(root: Path, turn: str | None = T1) -> Session:
+    return Session(SID, root, None, 'test', turn, 'main')
+
+
+class LetterSeries(unittest.TestCase):
+    def test_skips_q_and_the_users_block(self) -> None:
+        self.assertEqual(successor('P'), 'R')
+        self.assertEqual(successor('Z'), 'AA')
+        self.assertEqual(successor('AP'), 'AR')
+        self.assertEqual(successor('YP'), 'YR')
+        self.assertEqual(successor('YZ'), 'AAA')
+
+    def test_next_follows_the_highest_and_never_refills_gaps(self) -> None:
+        self.assertEqual(next_series([]), 'A')
+        self.assertEqual(next_series(['A', 'T', 'C']), 'U')
+        self.assertEqual(next_series(['B', 'ZA']), 'C')
+
+
+class SubMarkers(unittest.TestCase):
+    def test_letters_skip_q_then_roman_numerals(self) -> None:
+        self.assertEqual(sub_marker(1, 0), 'a')
+        self.assertEqual(sub_marker(1, 15), 'p')
+        self.assertEqual(sub_marker(1, 16), 'r')
+        self.assertEqual(sub_marker(1, 25), 'aa')
+        self.assertEqual(sub_marker(2, 0), 'i')
+        self.assertEqual(sub_marker(2, 3), 'iv')
+
+    def test_a_third_level_is_the_users_decision(self) -> None:
+        with self.assertRaises(DecisionNeededError):
+            sub_marker(3, 0)
+
+
+class Parsing(unittest.TestCase):
+    def test_user_forms_normalize(self) -> None:
+        self.assertEqual(str(parse('b1')), 'B1')
+        self.assertEqual(str(parse('B2a')), 'B2.a')
+        self.assertEqual(str(parse('B2.a.i')), 'B2.a.i')
+        self.assertIsNone(parse('K'))
+        self.assertEqual(str(parse('K', bare_series=True)), 'K')
+
+    def test_ranges(self) -> None:
+        self.assertEqual(parse_range('KK1-KK7'), ('KK', 1, 7))
+        self.assertEqual(parse_range('kk1-7'), ('KK', 1, 7))
+        with self.assertRaises(DecisionNeededError):
+            parse_range('A1-B2')
+
+
+class FreshSeriesPerKindPerTurn(unittest.TestCase):
+    """Interpretation rules M1 and M2."""
+
+    def test_allocation(self) -> None:
+        record = make_record()
+        self.assertEqual(record.add_item('N', 'one', T1).label, 'A1')
+        self.assertEqual(record.add_item('N', 'two', T1).label, 'A2')
+        self.assertEqual(record.add_item('Q', 'three', T1).label, 'B1')
+        self.assertEqual(record.add_item('D', 'four', T1).label, 'C1')
+        self.assertEqual(record.add_item('N', 'five', T2).label, 'D1')
+        self.assertEqual(record.add_list('Body list', T2).label, 'E')
+        kinds = [(r.label, r.kind) for r in record.rows if r.kind == 'L']
+        self.assertEqual(
+            kinds, [('A', 'L'), ('B', 'L'), ('C', 'L'), ('D', 'L'), ('E', 'L')]
+        )
+
+    def test_a_redesignation_opens_the_turns_list_and_later_items_join_it(
+        self,
+    ) -> None:
+        record = make_record(f'B1\tN\tLIVE\t{T1}\t--\told notice\n')
+        self.assertEqual(record.redesignate('B1', T2).label, 'C1 (B1)')
+        self.assertEqual(record.add_item('N', 'new notice', T2).label, 'C2')
+
+    def test_prose_above_the_header_is_not_a_series(self) -> None:
+        record = Record(Path('/x.tsv'), f'Session notes\n{HEADER}\n')
+        self.assertEqual(record.add_item('N', 'x', T1).label, 'A1')
+
+    def test_a_damaged_row_still_reserves_its_series(self) -> None:
+        record = Record(Path('/x.tsv'), f'{HEADER}\nK4\tN\tbroken\n')
+        self.assertIn('K', record.used_series())
+
+    def test_reserved_series_are_skipped(self) -> None:
+        record = make_record()
+        self.assertIsNotNone(record.reserve('F', "quoted a doc's F3", T1))
+        self.assertIsNone(record.reserve('F', 'again', T1))
+        self.assertEqual(record.add_item('N', 'x', T1).label, 'G1')
+        with self.assertRaises(RefusedError):
+            record.reserve('ZB', 'the user owns it', T1)
+
+
+class Lifecycle(unittest.TestCase):
+    def setUp(self) -> None:
+        self.record = make_record(
+            f'B1\tN\tLIVE\t{T1}\t--\tnotice one\n'
+            f'B2\tN\tLIVE\t{T1}\t--\tnotice two\n'
+            f'B3\tN\tACKED\t{T1}\t{T1}\tnotice three\n'
+            f'C1\tQ\tLIVE\t{T1}\t--\tquestion one\n'
+            f'A1\tD\t--\t{T1}\t--\tdecision\n'
+        )
+
+    def test_ack_ends_a_notice_with_this_turn(self) -> None:
+        [(row, outcome)] = self.record.close(['b1'], 'ack', T2)
+        self.assertEqual((outcome, row.state, row.closed), ('ACKED', 'ACKED', T2))
+
+    def test_ack_on_a_question_is_a_read_receipt(self) -> None:
+        [(row, outcome)] = self.record.close(['C1'], 'ack', T2)
+        self.assertTrue(row.live)
+        self.assertIn('read-receipt', outcome)
+
+    def test_answer_records_the_answer(self) -> None:
+        self.record.close(['C1'], 'answer', T2, 'yes')
+        row = self.record.find(parse('C1'))
+        self.assertEqual(row.state, 'ANSWERED')
+        self.assertTrue(row.summary.endswith(f'Answered {T2}: yes'))
+
+    def test_notices_are_not_answered_and_decisions_have_no_lifecycle(self) -> None:
+        with self.assertRaises(RefusedError):
+            self.record.close(['B1'], 'answer', T2, 'x')
+        with self.assertRaises(RefusedError):
+            self.record.close(['A1'], 'retire', T2)
+
+    def test_a_range_covers_only_live_items(self) -> None:
+        outcomes = self.record.close(['B1-B3'], 'retire', T2)
+        self.assertEqual([r.label for r, _ in outcomes], ['B1', 'B2'])
+
+    def test_unknown_items_need_a_decision(self) -> None:
+        with self.assertRaises(DecisionNeededError):
+            self.record.close(['B9'], 'ack', T2)
+        with self.assertRaises(DecisionNeededError):
+            self.record.close(['X1-X4'], 'ack', T2)
+
+    def test_extend_keeps_the_original_text(self) -> None:
+        self.record.extend('B1', 'more', T2)
+        self.record.extend('B1', 'again', T2)
+        summary = self.record.find(parse('B1')).summary
+        self.assertEqual(
+            summary, f'ORIGINAL {T1}: notice one  EXT {T2}: more  EXT {T2}: again'
+        )
+
+    def test_revision_guard(self) -> None:
+        """Interpretation rule M11."""
+        self.record.revise('B1', 'notice one, sharpened', T2, None, None)
+        with self.assertRaises(RefusedError):
+            self.record.revise('B1', 'notice', T2, None, None)
+        row = self.record.revise('B1', 'notice', T2, '"one, sharpened"', 'you, at t2')
+        self.assertIn(
+            f'Revised {T2}: dropped "one, sharpened" -- you, at t2', row.summary
+        )
+
+    def test_sub_items(self) -> None:
+        self.assertEqual(self.record.add_sub('B1', 'first', T2).label, 'B1.a')
+        self.assertEqual(self.record.add_sub('B1', 'second', T2).label, 'B1.b')
+        self.assertEqual(self.record.add_sub('B1.a', 'deeper', T2).label, 'B1.a.i')
+        with self.assertRaises(RefusedError):
+            self.record.add_sub('B3', 'closed parent', T2)
+
+    def test_redesignation_carries_the_old_label(self) -> None:
+        row = self.record.redesignate('B2', T2)
+        self.assertEqual(row.label, 'D1 (B2)')
+        self.assertIs(self.record.find(parse('B2')), row)
+
+
+class Preservation(unittest.TestCase):
+    def test_unchanged_rows_are_written_back_byte_for_byte(self) -> None:
+        text = (
+            '# comment\n\n'
+            f'{HEADER}\n'
+            f'H2-ext\tN\tRETIRED\tt1\tt2\tlegacy "quoted", commas\n'
+            f'B1\tN\tLIVE\t{T1}\t--\tlive\n'
+        )
+        record = Record(Path('/x.tsv'), text)
+        self.assertEqual(record.problems, [])
+        self.assertEqual(record.text(), text)
+        record.close(['B1'], 'ack', T2)
+        self.assertIn(
+            'H2-ext\tN\tRETIRED\tt1\tt2\tlegacy "quoted", commas\n', record.text()
+        )
+
+    def test_check_finds_format_problems(self) -> None:
+        record = make_record(
+            f'B1\tN\tLIVE\t{T1}\t{T2}\tbad closed\nB1\tQ\tLIVE\t{T1}\t--\tdup\n'
+        )
+        problems = record.check()
+        self.assertTrue(any('closed is' in p for p in problems))
+        self.assertTrue(any('also used by' in p for p in problems))
+
+
+class Report(unittest.TestCase):
+    """Report tiers, with interpretation rules M3 and M4."""
+
+    def rows(self, count: int) -> str:
+        return ''.join(
+            f'B{n}\tN\tLIVE\t{T1}\t--\t**Lead {n}.** Detail {n}.\n'
+            for n in range(1, count + 1)
+        )
+
+    def render(self, rows: str, likely=(), warnings=()) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            record = Record(
+                Path(tmp) / 'docs' / 'designators' / f'{SID}.tsv', f'{HEADER}\n{rows}'
+            )
+            return render(
+                record, make_session(Path(tmp), T2), list(likely), list(warnings)
+            )
+
+    def test_eight_live_items_are_shown_in_full(self) -> None:
+        text = self.render(self.rows(8))
+        self.assertIn('B8. **Lead 8.** Detail 8.', text)
+        self.assertNotIn('one line', text)
+
+    def test_nine_live_items_get_one_line_each(self) -> None:
+        text = self.render(self.rows(9))
+        self.assertIn('B9. **Lead 9.**\n', text + '\n')
+        self.assertIn('9 items are live', text)
+        self.assertNotIn('bulk retirement', text)
+
+    def test_eleven_live_items_add_the_marker_and_likely_section(self) -> None:
+        text = self.render(self.rows(11), likely=[('B1', 'done')])
+        self.assertIn('**NOTICES**  -----> consider bulk retirement', text)
+        likely = text.index('**LIKELY RESOLVED ITEMS**')
+        self.assertLess(likely, text.index('**NOTICES**'))
+        self.assertIn('- B1 — done', text)
+
+    def test_block_order_and_decisions_of_this_turn_only(self) -> None:
+        rows = (
+            f'A1\tD\t--\t{T1}\t--\told decision\n'
+            f'A2\tD\t--\t{T2}\t--\tnew decision\n'
+            f'C1\tQ\tLIVE\t{T1}\t--\ta question\n'
+            f'B1\tN\tLIVE\t{T1}\t--\ta notice\n'
+        )
+        text = self.render(rows, warnings=[('B1', 'do not miss this')])
+        order = [
+            text.index(h)
+            for h in (
+                '**DECISIONS TAKEN**',
+                '**NOTICES**',
+                '**QUESTIONS**',
+                '**WARNINGS**',
+            )
+        ]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('A2. new decision', text)
+        self.assertNotIn('old decision', text)
+
+    def test_ext_shows_only_in_the_extending_turn(self) -> None:
+        now = f'B1\tN\tLIVE\t{T1}\t--\tORIGINAL {T1}: x  EXT {T2}: y\n'
+        before = f'B1\tN\tLIVE\t{T1}\t--\tORIGINAL {T1}: x  EXT {T1}: y\n'
+        self.assertIn('B1-ext.', self.render(now))
+        self.assertNotIn('-ext', self.render(before))
+
+    def test_one_line_form(self) -> None:
+        self.assertEqual(one_line('**Bold lead.** More.'), '**Bold lead.**')
+        self.assertEqual(one_line('First sentence. Second.'), 'First sentence.')
+        self.assertEqual(one_line(f'ORIGINAL {T1}: Plain. More.'), 'Plain.')
+        long = 'x' * 200
+        self.assertEqual(len(one_line(long)), 150)
+
+
+class Transactions(unittest.TestCase):
+    def test_a_failed_body_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            session = make_session(Path(tmp))
+            with open_record(session, write=True) as record:
+                record.add_item('N', 'kept', T1)
+            before = session.record_path.read_text()
+            with self.assertRaises(DecisionNeededError):
+                with open_record(session, write=True) as record:
+                    record.add_item('N', 'not kept', T1)
+                    record.close(['Z9'], 'ack', T1)
+            self.assertEqual(session.record_path.read_text(), before)
+
+    def test_a_damaged_record_is_never_written(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            session = make_session(Path(tmp))
+            session.record_path.parent.mkdir(parents=True)
+            session.record_path.write_text(f'{HEADER}\nbroken line\n')
+            with self.assertRaises(RefusedError):
+                with open_record(session, write=True):
+                    pass
+
+
+class CommandLine(unittest.TestCase):
+    """End to end through cli.main, with a fake sessions directory and log."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.log = root / 'docs' / 'user_inputs' / f'2026-01-01__test__{SID}.md'
+        self.log.parent.mkdir(parents=True)
+        header = json.dumps({'title': 'test', 'session_id': SID, 'created': 'x'})
+        self.log.write_text(
+            f'# {header}\n\n## Input {T1} (test)\nhello\n\n## Input {T2} (test)\nagain\n'
+        )
+        sessions = root / 'sessions'
+        sessions.mkdir()
+        (sessions / SID).write_text(str(self.log))
+        self.saved = session_mod.SESSIONS_DIR
+        session_mod.SESSIONS_DIR = sessions
+        self.record = root / 'docs' / 'designators' / f'{SID}.tsv'
+
+    def tearDown(self) -> None:
+        session_mod.SESSIONS_DIR = self.saved
+        self.tmp.cleanup()
+
+    def run_cli(self, *argv: str, stdin: str = '') -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        saved = sys.stdin
+        sys.stdin = io.StringIO(stdin)
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = cli.main(['--session', SID[:8], *argv])
+        finally:
+            sys.stdin = saved
+        return code, out.getvalue(), err.getvalue()
+
+    def test_the_turn_comes_from_the_log(self) -> None:
+        code, out, _ = self.run_cli('status')
+        self.assertEqual(code, 0)
+        self.assertIn(f'turn     {T2}', out)
+
+    def test_a_note_creates_the_record_with_its_preamble(self) -> None:
+        self.assertEqual(self.run_cli('note', 'hello')[:2], (0, 'A1\n'))
+        text = self.record.read_text()
+        self.assertTrue(text.startswith(f'# session-id: {SID}\n'))
+        self.assertIn(f'A1\tN\tLIVE\t{T2}\t--\thello\n', text)
+
+    def test_apply_is_all_or_nothing(self) -> None:
+        code, out, _ = self.run_cli('apply', stdin='note one\nask two\ndecide three\n')
+        self.assertEqual(code, 0)
+        self.assertEqual(out, 'note -> A1\nask -> B1\ndecide -> C1\n')
+        before = self.record.read_text()
+        code, _, err = self.run_cli('apply', stdin='note four\nack Z9\n')
+        self.assertEqual(code, 3)
+        self.assertIn('needs the user', err)
+        self.assertEqual(self.record.read_text(), before)
+
+    def test_usage_and_refusal_codes(self) -> None:
+        self.assertEqual(self.run_cli('apply', stdin='frobnicate x\n')[0], 2)
+        self.run_cli('decide', 'x')
+        self.assertEqual(self.run_cli('ack', 'A1')[0], 1)
+
+    def test_discard_sessions_list_no_paths(self) -> None:
+        discard = self.log.with_name(f'2026-01-01__DISCARD.x__{SID}.md')
+        self.log.rename(discard)
+        (session_mod.SESSIONS_DIR / SID).write_text(str(discard))
+        code, out, err = self.run_cli('paths')
+        self.assertEqual((code, out), (0, ''))
+        self.assertIn('DISCARD', err)
+
+    def test_cite_reads_git(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = cli.main(['cite', 'HEAD'])
+        self.assertEqual(code, 0)
+        self.assertRegex(
+            out.getvalue(),
+            re.compile(r'^[0-9a-f]{7,} @\d{4}-\d\d-\d\dT[\d:]{8}[+-]\d\d:\d\d\n$'),
+        )
+
+
+if __name__ == '__main__':
+    unittest.main()
