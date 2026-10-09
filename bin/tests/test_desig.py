@@ -202,6 +202,32 @@ class Lifecycle(unittest.TestCase):
         self.assertIs(self.record.find(parse('B2')), row)
 
 
+class UserRedesignatedLabels(unittest.TestCase):
+    """The user may re-designate their own label, FKA form included, into two."""
+
+    def setUp(self) -> None:
+        self.rows = (
+            f'ZA6 (FKA ZA5)\tN\tLIVE\t{T1}\t--\textract\n'
+            f'ZA7 (FKA ZA5)\tN\tLIVE\t{T1}\t--\treview\n'
+        )
+        self.record = make_record(self.rows)
+
+    def test_the_fka_form_parses_and_is_written_back(self) -> None:
+        self.assertEqual(self.record.problems, [])
+        self.assertEqual(self.record.check(), [])
+        self.assertEqual(self.record.find(parse('ZA6')).label, 'ZA6 (FKA ZA5)')
+        self.record.close(['ZA6'], 'ack', T2)
+        self.assertIn(f'ZA6 (FKA ZA5)\tN\tACKED\t{T1}\t{T2}\t', self.record.text())
+
+    def test_a_shared_old_label_asks_which(self) -> None:
+        with self.assertRaises(DecisionNeededError):
+            self.record.find(parse('ZA5'))
+
+    def test_an_old_label_may_not_reuse_a_current_one(self) -> None:
+        record = make_record(self.rows + f'ZA5\tN\tLIVE\t{T1}\t--\tclash\n')
+        self.assertTrue(any('also used by' in p for p in record.check()))
+
+
 class Preservation(unittest.TestCase):
     def test_unchanged_rows_are_written_back_byte_for_byte(self) -> None:
         text = (
@@ -289,6 +315,15 @@ class Report(unittest.TestCase):
         before = f'B1\tN\tLIVE\t{T1}\t--\tORIGINAL {T1}: x  EXT {T1}: y\n'
         self.assertIn('B1-ext.', self.render(now))
         self.assertNotIn('-ext', self.render(before))
+
+    def test_the_old_label_shows_in_its_written_form(self) -> None:
+        rows = (
+            f'ZA6 (FKA ZA5)\tN\tLIVE\t{T1}\t--\textract\n'
+            f'C1 (B1)\tN\tLIVE\t{T1}\t--\tmoved\n'
+        )
+        text = self.render(rows)
+        self.assertIn('ZA6 (FKA ZA5). extract', text)
+        self.assertIn('C1 (B1). moved', text)
 
     def test_one_line_form(self) -> None:
         self.assertEqual(one_line('**Bold lead.** More.'), '**Bold lead.**')

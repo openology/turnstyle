@@ -51,8 +51,10 @@ VERB_STATES = {
     'dismiss': 'DISMISSED',
 }
 _LEGACY_TURN = re.compile(r't\d+')
-# Older records sometimes kept a re-aired item's -ext marker in this column.
-_LABEL = re.compile(r'(\S+?)(?:-ext)?(?: \((\S+)\))?')
+# Older records sometimes kept a re-aired item's -ext marker in this column.  The
+# old label of a re-designated item is written bare, S8 (H4), or with FKA when the
+# user wrote it that way, ZA6 (FKA ZA5).
+_LABEL = re.compile(r'(\S+?)(?:-ext)?(?: \((FKA )?(\S+)\))?')
 # The series of a damaged row, so that allocation never reuses it.
 _DAMAGED_SERIES = re.compile(r'([A-Za-z]{1,3})(?:\d|\t)')
 
@@ -82,13 +84,19 @@ class Row:
     summary: str
     alias: Designator | None = None
     raw: str | None = None
+    fka: bool = False
+
+    @property
+    def old_label(self) -> str:
+        """A re-designated item's old label as written after it, else ''."""
+        if self.alias is None:
+            return ''
+        return f' ({"FKA " if self.fka else ""}{self.alias})'
 
     @property
     def label(self) -> str:
         """The designator as written, with a re-designated item's old label."""
-        if self.alias is None:
-            return str(self.designator)
-        return f'{self.designator} ({self.alias})'
+        return f'{self.designator}{self.old_label}'
 
     @property
     def live(self) -> bool:
@@ -121,10 +129,12 @@ def _parse_row(raw: str) -> Row | str:
     if match is None:
         return f'designator {label!r} is malformed'
     designator = parse(match[1], bare_series=kind == 'L')
-    alias = parse(match[2]) if match[2] else None
-    if designator is None or (match[2] and alias is None):
+    alias = parse(match[3]) if match[3] else None
+    if designator is None or (match[3] and alias is None):
         return f'designator {label!r} is malformed'
-    return Row(designator, kind, state, born, closed, summary, alias, raw)
+    return Row(
+        designator, kind, state, born, closed, summary, alias, raw, fka=bool(match[2])
+    )
 
 
 class Record:
@@ -189,9 +199,19 @@ class Record:
     # -- Looking things up --------------------------------------------------
 
     def find(self, designator: Designator) -> Row:
-        for row in self.rows:
-            if designator in row.names():
-                return row
+        """The one row a designator names.
+
+        An old label can name several rows -- the user may split one label into
+        two items, ZA6 (FKA ZA5) and ZA7 (FKA ZA5) -- and then it asks which.
+        """
+        hits = [row for row in self.rows if designator in row.names()]
+        if len(hits) == 1:
+            return hits[0]
+        if hits:
+            labels = ', '.join(row.label for row in hits)
+            raise DecisionNeededError(
+                f'{designator} names several items: {labels}.  Which one?'
+            )
         raise DecisionNeededError(
             f'{designator} is not in {self.path.name}.  Which item does it mean?'
         )
@@ -467,14 +487,24 @@ class Record:
     def check(self) -> list[str]:
         """Every way the record breaks the format; empty when it is clean."""
         problems = list(self.problems)
-        seen: dict[Designator, str] = {}
+        current: dict[Designator, str] = {}
         all_names = {d for row in self.rows for d in row.names()}
         for row in self.rows:
             where = row.label
-            for d in row.names():
-                if d in seen:
-                    problems.append(f'{where}: {d} is also used by {seen[d]}')
-                seen.setdefault(d, where)
+            if row.designator in current:
+                problems.append(
+                    f'{where}: {row.designator} is also used by '
+                    f'{current[row.designator]}'
+                )
+            current.setdefault(row.designator, where)
+        for row in self.rows:
+            # Several rows may share an old label; none may reuse a current one.
+            if row.alias in current:
+                problems.append(
+                    f'{row.label}: {row.alias} is also used by {current[row.alias]}'
+                )
+        for row in self.rows:
+            where = row.label
             number = row.designator.number
             if row.kind == 'L' and (number is not None or row.designator.subs):
                 problems.append(f'{where}: an L row names a bare series')

@@ -61,8 +61,7 @@ def one_line(summary: str) -> str:
 def _label(row: Row, turn: str) -> str:
     """The designator as shown: ``-ext`` in the turn that extended it (M3)."""
     ext = '-ext' if row.kind in ITEM_KINDS and f'EXT {turn}:' in row.summary else ''
-    alias = f' ({row.alias})' if row.alias else ''
-    return f'{row.designator}{ext}{alias}'
+    return f'{row.designator}{ext}{row.old_label}'
 
 
 def _item(row: Row, turn: str, full: bool) -> str:

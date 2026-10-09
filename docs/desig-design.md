@@ -95,7 +95,8 @@ A new record opens with comment lines: session id, session name, log path, workt
   - `ORIGINAL <turn>: …  EXT <turn>: …` for an extension;
   - `Answered <turn>: …`, `Retired <turn>: …` and so on for a closing note;
   - `Revised <turn>: dropped … -- …` for a guarded revision.
-- **A re-designated row** is written `S8 (H4)`: the new label, then the old one in parentheses.
+- **A re-designated row** is written `S8 (H4)`: the new label, then the old one in parentheses.  Where the user re-designates their own label and writes it with `FKA`, the row keeps that form: `ZA6 (FKA ZA5)`.
+- **An old label may be shared.**  The user may split one label into two items, as with `ZA6 (FKA ZA5)` and `ZA7 (FKA ZA5)`.  `check` accepts that, but refuses an old label that is also some row's current one.
 
 Reading is more lenient than writing, because older records are historical artifacts: blank lines, rows tracking the user's own `ZA` items, sub-items with no intermediate row, and M15's `-ext` labels are all accepted.
 
@@ -131,6 +132,7 @@ These are contained choices made while building, listed so that they can be revi
 
 - `ack` on a question exits 0 with a read-receipt message, so a batch that mirrors an `ACK` naming both kinds still succeeds.
 - A range that covers no live item, and a designator that names nothing, raise `DecisionNeededError`, as *Lifecycles* asks ("names an item you cannot resolve — ask").
+- An old label shared by several rows names none of them on its own: it raises `DecisionNeededError` and lists the rows, so that the user says which.
 - `paths` leaves out a file outside the project root and a git-ignored file, and says so on standard error.
 - `one_line` marks a cut with `…`.
 
