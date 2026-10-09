@@ -45,7 +45,7 @@ Each rule is quoted as approved, followed by what it decides and where it lives 
 
 **M10 — The resolved file is never re-sorted.**  "A new resolved row is inserted at its numeric place within its series; existing rows are never re-sorted; disorder is a warning, not a failure."  Phase 2.
 
-**M11 — The revision guard.**  "`revise` refuses when any word of the old text is missing from the new, unless `--dropped` and `--authority` are given, and both are appended to the row."  Stricter than the prose rule: a pure rewording trips it.  `record.Record.revise`.
+**M11 — The revision guard.**  "`revise` refuses when any word of the old text is missing from the new, unless `--dropped` and `--authority` are given, and both are appended to the row."  Stricter than the prose rule: a pure rewording trips it.  A word is a run of letters, digits and underscores, and an encoded `\n` separates words like a space.  `record.Record.revise`.
 
 **M12 — The written spec outranks the script.**  "When `desig` and the written spec disagree, the script is wrong: the agent stops and reports it, and neither edits files by hand around the script nor follows the script against the spec."
 

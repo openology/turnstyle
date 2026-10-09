@@ -189,6 +189,10 @@ class Lifecycle(unittest.TestCase):
             f'Revised {T2}: dropped "one, sharpened" -- you, at t2', row.summary
         )
 
+    def test_revision_guard_reads_an_encoded_break_as_a_space(self) -> None:
+        self.record.revise('B1', 'notice one\\nD8 waits', T2, None, None)
+        self.record.revise('B1', 'D8 waits on notice one', T2, None, None)
+
     def test_sub_items(self) -> None:
         self.assertEqual(self.record.add_sub('B1', 'first', T2).label, 'B1.a')
         self.assertEqual(self.record.add_sub('B1', 'second', T2).label, 'B1.b')

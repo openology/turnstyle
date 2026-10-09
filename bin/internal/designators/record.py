@@ -68,8 +68,11 @@ def encode(text: str) -> str:
 
 
 def words(text: str) -> set[str]:
-    """The distinct words of a text, case-folded, for the revision guard."""
-    return set(re.findall(r'\w+', text.lower()))
+    """The distinct words of a text, case-folded, for the revision guard.
+
+    An encoded line break separates words: ``a\\nD8`` is ``a`` and ``d8``.
+    """
+    return set(re.findall(r'\w+', text.replace(r'\n', ' ').lower()))
 
 
 @dataclasses.dataclass
