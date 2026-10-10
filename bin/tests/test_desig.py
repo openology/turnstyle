@@ -455,6 +455,21 @@ class CommandLine(unittest.TestCase):
             sys.stdin = saved
         return code, out.getvalue(), err.getvalue()
 
+    def test_a_failed_call_is_saved_and_says_nothing_was_recorded(self) -> None:
+        saved = cli.FAILURE_DIR
+        cli.FAILURE_DIR = Path(self.tmp.name) / 'failures'
+        try:
+            code, _, err = self.run_cli('list', 'new')
+            self.assertEqual(code, 2)
+            self.assertIn('NOTHING WAS RECORDED', err)
+            code, _, err = self.run_cli('apply', stdin='bogus line\n')
+            self.assertEqual(code, 2)
+            text = (cli.FAILURE_DIR / f'{SID[:8]}.log').read_text()
+            self.assertIn("argv: ['--session', '11111111', 'list', 'new']", text)
+            self.assertIn('bogus line', text)
+        finally:
+            cli.FAILURE_DIR = saved
+
     def test_the_turn_comes_from_the_log(self) -> None:
         code, out, _ = self.run_cli('status')
         self.assertEqual(code, 0)

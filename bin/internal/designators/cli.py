@@ -10,8 +10,12 @@ before changing this file, and change it in the same commit.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
+import os
 import sys
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 from . import DecisionNeededError, RefusedError
@@ -23,6 +27,8 @@ from .session import Session, discover
 EXIT_REFUSED = 1
 EXIT_USAGE = 2
 EXIT_DECISION = 3
+# Every failed call is saved here, so that nothing it carried is lost.
+FAILURE_DIR = Path.home() / '.claude' / 'desig-failures'
 
 DESCRIPTION = """\
 Mechanical designator bookkeeping for an agent session.  Writes the session
@@ -270,7 +276,8 @@ APPLY_VERBS = {
 
 def cmd_apply(args: argparse.Namespace) -> int:
     ops = []
-    for number, line in enumerate(sys.stdin.read().splitlines(), start=1):
+    args.stdin_text = sys.stdin.read()
+    for number, line in enumerate(args.stdin_text.splitlines(), start=1):
         line = line.strip()
         if not line or line.startswith('#'):
             continue
@@ -428,13 +435,69 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+def save_failure(
+    argv: list[str], code: int, error: str, stdin_text: str | None, session: str | None
+) -> Path:
+    """Appends a failed call to ~/.claude/desig-failures/<session>.log."""
+    sid = session or os.environ.get('CLAUDE_CODE_SESSION_ID') or 'unknown-session'
+    FAILURE_DIR.mkdir(parents=True, exist_ok=True)
+    path = FAILURE_DIR / f'{sid}.log'
+    lines = [
+        f'== {datetime.now().isoformat(timespec="seconds")}  exit {code}  '
+        f'cwd {Path.cwd()}',
+        f'argv: {argv!r}',
+    ]
+    if stdin_text:
+        lines += ['stdin:', stdin_text.rstrip('\n')]
+    lines += ['error:', error.rstrip('\n') or '(none printed)', '']
+    with path.open('a', encoding='utf-8') as fh:
+        fh.write('\n'.join(lines) + '\n')
+    return path
+
+
+def _report_failure(
+    argv: list[str], code: int, error: str, args: argparse.Namespace | None
+) -> None:
+    stdin_text = getattr(args, 'stdin_text', None)
+    session = getattr(args, 'session', None)
+    if args is None and '--session' in argv[:-1]:
+        session = argv[argv.index('--session') + 1]
     try:
-        return args.handler(args)
+        path = save_failure(argv, code, error, stdin_text, session)
+        where = f'The call is saved in {path}.'
+    except OSError as err:
+        where = f'The call could not be saved ({err}).'
+    print(
+        f'desig: NOTHING WAS RECORDED by this call.  {where}  Fix it and run it '
+        'again.  Any command chained after it with && did not run either.',
+        file=sys.stderr,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    captured = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(captured):
+            args = build_parser().parse_args(argv)
+    except SystemExit as exit_:
+        sys.stderr.write(captured.getvalue())
+        code = exit_.code if isinstance(exit_.code, int) else EXIT_USAGE
+        if code:
+            _report_failure(argv, code, captured.getvalue(), None)
+        return code
+    sys.stderr.write(captured.getvalue())
+    error = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(error):
+            code = args.handler(args)
     except RefusedError as err:
-        print(f'desig: refused: {err}', file=sys.stderr)
-        return EXIT_REFUSED
+        print(f'desig: refused: {err}', file=error)
+        code = EXIT_REFUSED
     except DecisionNeededError as err:
-        print(f"desig: needs the user's decision: {err}", file=sys.stderr)
-        return EXIT_DECISION
+        print(f"desig: needs the user's decision: {err}", file=error)
+        code = EXIT_DECISION
+    sys.stderr.write(error.getvalue())
+    if code:
+        _report_failure(argv, code, error.getvalue(), args)
+    return code

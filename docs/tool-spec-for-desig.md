@@ -88,6 +88,8 @@ Items are ordered by the born turn of their top-level item, then by designator.
 
 **Exit status.**  0 done; 1 refused, nothing changed (`RefusedError`); 2 usage error; 3 the user must decide, nothing changed (`DecisionNeededError`).
 
+**A failed call is never silent.**  Any call that exits non-zero, a usage error included, prints `NOTHING WAS RECORDED`, and appends the call to `~/.claude/desig-failures/<session-id>.log`: its arguments, its standard input for `apply`, and the error.  The message adds that a command chained after it with `&&` did not run either, which is how a note can be lost without `desig` ever seeing it.  Several changes are safer as one `apply` batch, whose whole text is saved if it fails.
+
 ## The record as desig writes it
 
 A new record opens with comment lines: session id, session name, log path, worktree and branch, and a line naming the kinds.  Then comes the header row `designator kind state born closed summary`, tab-separated.
