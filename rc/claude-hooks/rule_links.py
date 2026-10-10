@@ -117,6 +117,38 @@ def always_loaded() -> list[Path]:
     return files
 
 
+def start_cycle(session_id: str) -> None:
+    """Forgets what earlier starts of this session loaded.
+
+    Every start, resume, clear or compaction loads the instruction files afresh,
+    so a record left from an earlier process would describe the wrong load.
+    """
+    LOADED_DIR.mkdir(parents=True, exist_ok=True)
+    for path in (
+        loaded_path(session_id),
+        LOADED_DIR / f'{session_id}.warned',
+        LOADED_DIR / f'{session_id}.prompts',
+    ):
+        path.unlink(missing_ok=True)
+
+
+def count_prompt(session_id: str) -> int:
+    """This prompt's number since the session last started, counting from 1.
+
+    InstructionsLoaded reports the files loaded at a start around the first
+    prompt, apparently after the prompt hook runs, so the load check can only
+    judge from the second prompt on.
+    """
+    LOADED_DIR.mkdir(parents=True, exist_ok=True)
+    counter = LOADED_DIR / f'{session_id}.prompts'
+    try:
+        count = int(counter.read_text().strip()) + 1
+    except (OSError, ValueError):
+        count = 1
+    counter.write_text(f'{count}\n')
+    return count
+
+
 def unloaded(session_id: str) -> list[str] | None:
     """Always-loaded files Claude Code did not report loading in this session.
 

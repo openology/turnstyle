@@ -84,6 +84,7 @@ import rule_links  # noqa: E402
 
 user_message = None
 try:
+    rule_links.start_cycle(session_id)
     if rule_links.skipped():
         user_message = (
             f'{rule_links.SKIP_VAR} is set: the check that the global rule files '
