@@ -2,6 +2,9 @@
 
 Exit status: 0 done, 1 refused (nothing changed), 2 usage error, 3 the user must
 decide (nothing changed; the message is the question to put to them).
+
+Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+before changing this file, and change it in the same commit.
 """
 
 from __future__ import annotations

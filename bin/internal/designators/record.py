@@ -11,6 +11,9 @@ letter of a chat list (interpretation rule M2).  A row this module does not
 change is written back byte for byte.  Every change happens inside
 ``open_record``, which holds a lock, and is written atomically only if the whole
 call succeeds.
+
+Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+before changing this file, and change it in the same commit.
 """
 
 from __future__ import annotations

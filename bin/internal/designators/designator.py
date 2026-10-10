@@ -9,6 +9,9 @@ Sub-items are qualified by their parent with a dot: lowercase letters at the
 first level (skipping q), lowercase roman numerals at the second, as in the
 rules' own example ``B2.a.i``.  The rules show nothing deeper, so a third level
 is a decision for the user.
+
+Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+before changing this file, and change it in the same commit.
 """
 
 from __future__ import annotations

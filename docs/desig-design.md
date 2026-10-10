@@ -12,11 +12,12 @@
 | `bin/internal/designators/` | The package: `designator.py` (series, sub-markers, parsing, ranges), `session.py` (finding the session and turn), `gitutil.py` (read-only git), `record.py` (the record model, allocation, lifecycle, checks, locking), `report.py` (the end-of-response report), `cli.py` (commands). |
 | `bin/tests/test_desig.py` | Tests, one class per rule.  `python3 bin/tests/test_desig.py`. |
 | `docs/desig-design.md` | This document. |
+| `.claude/rules/desig-spec.md` | A path-scoped Claude rule that sends a session here before it changes any file above. |
 
 ## What governs it
 
 1. **`rc/global_CLAUDE.md` is the specification.**  The relevant parts are *Notices & Questions* (lifecycles, reporting tiers, the `docs/designators/` format), *Lists & Designators* (series, sub-markers, ranges) and *Citing commits*.
-2. **The interpretation rules below fill the gaps it leaves.**  M1–M12 were approved by the repository owner in session <session-id> at turn 6.20260926T141305.  M13–M15 came out of building phase 1 and await approval; the code implements them provisionally.
+2. **The interpretation rules below fill the gaps it leaves.**  M1–M12 were approved by the repository owner in session <session-id> at turn 6.20260926T141305, and M14 at turn 11.20261009T214746.  M13 and M15 came out of building phase 1; the owner approved them in principle at turn 11, and their wording awaits approval.  The code implements them provisionally.
 3. **Where the code disagrees with either, the code is wrong** (M12).  A session that meets such a disagreement stops and reports it; it does not hand-edit around the script, and it does not follow the script against the rules.
 
 A new interpretation rule needs the owner's approval of its exact text before it is written, per *Never write an assume-and-proceed policy without high-profile confirmation* in `rc/global_CLAUDE.md`, and a TODO entry for its risks.
@@ -49,11 +50,13 @@ Each rule is quoted as approved, followed by what it decides and where it lives 
 
 **M12 — The written spec outranks the script.**  "When `desig` and the written spec disagree, the script is wrong: the agent stops and reports it, and neither edits files by hand around the script nor follows the script against the spec."
 
+**M14 — Sub-items count toward the tiers.**  "Every live notice or question row counts toward the reporting tiers, sub-items included."  Discarded: counting top-level items only.  `report.render`.
+
 ### Pending approval
 
-**M13 — Re-designation allocates as a new item would.**  "Re-designating an item allocates its new designator exactly as a new item of the same kind in the current turn would get it (M1), and carries the old label after it: `S8 (H4)`."  Decides what "take the next unused designator as normal" means.  Discarded: the highest letter's next number, the rules' `S7` → `S8` example read literally, which collides with an item of an unrecorded body list when that list holds the highest letter.  `record.Record.redesignate`.
+Revised texts for M3, M10, M12, M13 and M15 were put to the owner in session <session-id> at turn 13.20261009T215029.  The texts below stand until a revision is approved.
 
-**M14 — Sub-items count toward the tiers.**  "Every live notice or question row counts toward the reporting tiers, sub-items included."  Discarded: counting top-level items only.  `report.render`.
+**M13 — Re-designation allocates as a new item would.**  "Re-designating an item allocates its new designator exactly as a new item of the same kind in the current turn would get it (M1), and carries the old label after it: `S8 (H4)`."  Decides what "take the next unused designator as normal" means.  Discarded: the highest letter's next number, the rules' `S7` → `S8` example read literally, which collides with an item of an unrecorded body list when that list holds the highest letter.  `record.Record.redesignate`.
 
 **M15 — Older `-ext` rows are the item itself.**  "In an older record, a designator written with its `-ext` marker in the designator column (`H2-ext`) is read as the item it extends; where a record holds both `V1` and `V1-ext` rows, `check` reports them as a duplicate."  Discarded: treating `-ext` rows as separate items, or rejecting such records as malformed.  `record._LABEL`.
 
@@ -144,6 +147,7 @@ These are contained choices made while building, listed so that they can be revi
 - **Every rule has a test class.**  Name the class for the rule, and run `python3 bin/tests/test_desig.py` before committing.
 - **Keep the record format additive.**  Older records must keep parsing.  Never rewrite another session's record; `check` on one is informational.
 - **No new dependencies and no git writes.**
+- **Keep `.claude/rules/desig-spec.md` in step with *Where things are*.**  Its `paths:` list is what makes Claude Code load it when a session reads or edits one of these files with a tool, or views one with a single-file `cat`, `head`, `grep` or similar.  The documented triggers do not include `sed -i`, a piped command, or an `@` mention.
 
 ## Trying it in a worktree
 

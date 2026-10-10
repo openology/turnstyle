@@ -1,4 +1,8 @@
-"""The few read-only git queries ``desig`` needs.  Nothing here writes to git."""
+"""The few read-only git queries ``desig`` needs.  Nothing here writes to git.
+
+Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+before changing this file, and change it in the same commit.
+"""
 
 from __future__ import annotations
 

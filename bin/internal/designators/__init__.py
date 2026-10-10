@@ -1,7 +1,7 @@
 """Mechanical designator bookkeeping for agent sessions: the ``desig`` command.
 
 The rules implemented here live in rc/global_CLAUDE.md.  The gaps those rules
-leave, the interpretation rules that fill them (M1-M12), the architecture, and
+leave, the interpretation rules that fill them, the architecture, and
 how to maintain this package are in docs/desig-design.md.  Where this code and
 those documents disagree, the code is wrong (interpretation rule M12).
 """

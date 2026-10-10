@@ -6,6 +6,9 @@ chat*), with interpretation rules M3 (``-ext`` shows only in the turn that
 extends an item) and M4 (the one-line summary).  The agent pastes the output
 verbatim as the last thing in its response, so the report and the record can
 never disagree.
+
+Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+before changing this file, and change it in the same commit.
 """
 
 from __future__ import annotations
