@@ -82,10 +82,22 @@ def successor(series: str) -> str:
     return candidate
 
 
-def next_series(used: Iterable[str]) -> str:
-    """The series after the highest of the agent's series in ``used``."""
-    highest = max((s for s in used if is_ours(s)), key=series_key, default=None)
-    return 'A' if highest is None else successor(highest)
+def next_series(used: Iterable[str], users: Iterable[str] = ()) -> str:
+    """The series after the highest of the agent's series in ``used``.
+
+    ``users`` are series the user coined outside ZA-ZZ: they neither raise the
+    high-water mark nor are ever handed out.
+    """
+    users = set(users)
+    highest = max(
+        (s for s in used if is_ours(s) and s not in users),
+        key=series_key,
+        default=None,
+    )
+    candidate = 'A' if highest is None else successor(highest)
+    while candidate in users:
+        candidate = successor(candidate)
+    return candidate
 
 
 def roman(value: int) -> str:

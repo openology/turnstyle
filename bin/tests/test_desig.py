@@ -234,6 +234,13 @@ class UserCoinedLabels(unittest.TestCase):
         )
         self.assertEqual(record.add_item('N', 'mine', T2).label, 'A1')
 
+    def test_an_outside_label_never_steers_allocation(self) -> None:
+        record = make_record(f'F1\tN\tLIVE\t{T1}\t--\tmine\n')
+        record.coin('X1', 'theirs', T2, outside_block=True)
+        self.assertIn('X', record.user_series())
+        self.assertEqual(record.add_item('N', 'mine', T2).label, 'G1')
+        self.assertEqual(next_series(['W'], ['X']), 'Y')
+
     def test_fka_and_refusals(self) -> None:
         record = make_record(f'ZA5\tN\tLIVE\t{T1}\t--\told\n')
         with self.assertRaises(DecisionNeededError):

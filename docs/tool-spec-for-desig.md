@@ -110,7 +110,7 @@ Reading is more lenient than writing, because older records are historical artif
 - `note`, `ask`, `decide "<text>"` record a new notice, question or decision and print its designator (M1).
 - `sub <id> "<text>"`, `extend <id> "<text>"`, `revise <id> "<text>" [--dropped … --authority …]` change live items.
 - `ack`, `retire`, `close`, `dismiss <ids or ranges> [--why …]`, and `answer <id> "<text>"`, end items.  `ack` on a question is a read-receipt and changes nothing.  A range such as `KK1-KK7` covers the live top-level items in it.
-- `coin <label> "<text>" [--fka <old>] [--outside-block]` records a designator the user coined as a live notice under their label, born this turn.  It refuses a label already in the record, a sub-label, and a label in the agent's own series unless `--outside-block` says the user wrote it; `--fka` carries an old label the user gave, written `ZA6 (FKA ZA5)`.  In `apply`, `coin <label> <text>` takes no flags.
+- `coin <label> "<text>" [--fka <old>] [--outside-block]` records a designator the user coined as a live notice under their label, born this turn.  It refuses a label already in the record, a sub-label, and a label in the agent's own series unless `--outside-block` says the user wrote it; `--fka` carries an old label the user gave, written `ZA6 (FKA ZA5)`.  With `--outside-block` it also writes an `L` row headed `Coined by the user` for that series, the first time the series appears.  In `apply`, `coin <label> <text>` takes no flags.
 - `redesignate <id> [--as <label> [--fka]]` gives an item a new label, keeping the old one (M13).  `--as` takes a label the user named; `--fka` writes the old one as `(FKA <old>)`, for a user who wrote it that way.
 - `list new "<heading>"` prints the next series for a chat list.  `list reserve <series> "<heading>"` records one already spoken for: a quoted foreign label, or a list aired before this ledger existed.  Use `--turn` for the latter.
 - `report [--likely ID=WHY]... [--warn ID=TEXT]...` prints the report to paste verbatim as the last thing in the response.
@@ -137,6 +137,7 @@ These are contained choices made while building, listed so that they can be revi
 - `ack` on a question exits 0 with a read-receipt message, so a batch that mirrors an `ACK` naming both kinds still succeeds.
 - A range that covers no live item, and a designator that names nothing, raise `DecisionNeededError`, as *Lifecycles* asks ("names an item you cannot resolve — ask").
 - A row in the user's `ZA`–`ZZ` block, or any series containing `Q`, never counts as the turn's list under M1, so a label the user coins this turn does not pull the agent's new items into the user's block.
+- A series marked `Coined by the user` is the user's however it is spelled: it never counts as the turn's list under M1, it does not raise the high-water mark that the next fresh series follows, and it is never handed out.
 - An old label shared by several rows names none of them on its own: it raises `DecisionNeededError` and lists the rows, so that the user says which.
 - `paths` leaves out a file outside the project root and a git-ignored file, and says so on standard error.
 - `one_line` marks a cut with `…`.

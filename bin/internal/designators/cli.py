@@ -15,7 +15,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import DecisionNeededError, RefusedError
-from .designator import next_series
 from .gitutil import cite, is_ignored
 from .record import ITEM_KINDS, Record, load, open_record
 from .report import render, tier
@@ -178,7 +177,7 @@ def cmd_status(args: argparse.Namespace) -> int:
         f'live     {notices} notices, {len(live) - notices} questions: '
         f'{tiers[tier(len(live))]}'
     )
-    print(f'next     {next_series(record.used_series())}  (the next fresh series)')
+    print(f'next     {record.next_series()}  (the next fresh series)')
     if session.is_discard:
         print('discard  yes: never commit the log or the record')
     return 0

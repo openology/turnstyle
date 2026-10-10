@@ -46,6 +46,8 @@ HEADER = 'designator\tkind\tstate\tborn\tclosed\tsummary'
 KIND_NAMES = {'N': 'notice', 'Q': 'question', 'D': 'decision', 'L': 'list letter'}
 ITEM_KINDS = ('N', 'Q')
 LIST_HEADINGS = {'D': 'Decisions taken', 'N': 'Notices', 'Q': 'Questions'}
+# The L-row heading that marks a series the user coined outside ZA-ZZ.
+USER_SERIES_HEADING = 'Coined by the user'
 CLOSED_STATES = frozenset({'ACKED', 'RETIRED', 'CLOSED', 'ANSWERED', 'DISMISSED'})
 VERB_STATES = {
     'ack': 'ACKED',
@@ -293,6 +295,18 @@ class Record:
                 used.add(match[1].upper())
         return used
 
+    def user_series(self) -> set[str]:
+        """Series the user coined outside ZA-ZZ, marked by their L rows."""
+        return {
+            r.designator.series
+            for r in self.rows
+            if r.kind == 'L' and r.summary == USER_SERIES_HEADING
+        }
+
+    def next_series(self) -> str:
+        """The next fresh series the agent may allocate."""
+        return next_series(self.used_series(), self.user_series())
+
     def _numbers(self, series: str) -> list[int]:
         return [
             d.number
@@ -315,6 +329,7 @@ class Record:
             for r in self.rows
             if r.born == turn
             and is_ours(r.designator.series)
+            and r.designator.series not in self.user_series()
             and (
                 (r.kind == 'L' and r.summary == LIST_HEADINGS[kind])
                 or (r.kind == kind and r.designator.depth == 0 and r.alias is None)
@@ -329,7 +344,7 @@ class Record:
         if this_turn:
             series = this_turn.pop()
             return Designator(series, max(self._numbers(series), default=0) + 1)
-        series = next_series(self.used_series())
+        series = self.next_series()
         self._append(
             Row(Designator(series), 'L', '--', turn, '--', LIST_HEADINGS[kind])
         )
@@ -382,6 +397,18 @@ class Record:
                 f'{label} clashes with {labels} in {self.path.name}.  '
                 'Which label is meant?'
             )
+        if outside_block and is_ours(designator.series):
+            if designator.series not in self.user_series():
+                self._append(
+                    Row(
+                        Designator(designator.series),
+                        'L',
+                        '--',
+                        turn,
+                        '--',
+                        USER_SERIES_HEADING,
+                    )
+                )
         return self._append(
             Row(
                 designator,
@@ -425,7 +452,7 @@ class Record:
 
     def add_list(self, heading: str, turn: str) -> Row:
         """The next series for a chat list, recorded as an ``L`` row (M2)."""
-        series = next_series(self.used_series())
+        series = self.next_series()
         return self._append(
             Row(Designator(series), 'L', '--', turn, '--', encode(heading))
         )
