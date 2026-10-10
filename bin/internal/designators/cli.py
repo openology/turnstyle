@@ -39,7 +39,7 @@ One operation per line; blank lines and lines starting with # are skipped:
   note <text>           ask <text>            decide <text>
   sub <id> <text>       extend <id> <text>    answer <id> <text>
   ack|retire|close|dismiss <id or range> ...
-  redesignate <id>      list <heading>        reserve <series> <heading>
+  redesignate <id> [--as <label>]   list <heading>   reserve <series> <heading>
 All lines are checked and applied together; if any fails, nothing is written.
 """
 
@@ -96,7 +96,10 @@ def cmd_answer(args: argparse.Namespace) -> int:
 
 
 def cmd_redesignate(args: argparse.Namespace) -> int:
-    return _change(args, lambda r, t: [r.redesignate(args.id, t).label])
+    return _change(
+        args,
+        lambda r, t: [r.redesignate(args.id, t, args.as_label, args.fka).label],
+    )
 
 
 def cmd_list_new(args: argparse.Namespace) -> int:
@@ -227,7 +230,9 @@ def _apply_line(record: Record, turn: str, verb: str, rest: str) -> str:
     if verb in ('ack', 'retire', 'close', 'dismiss'):
         return '; '.join(_closed(record.close(rest.split(), verb, turn)))
     if verb == 'redesignate':
-        return record.redesignate(rest.strip(), turn).label
+        words = rest.split()
+        as_label = words[words.index('--as') + 1] if '--as' in words[:-1] else None
+        return record.redesignate(words[0], turn, as_label, '--fka' in words).label
     if verb == 'list':
         return record.add_list(rest, turn).label
     row = record.reserve(first, tail, turn)  # verb == 'reserve'
@@ -340,6 +345,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser('redesignate', help='give a live item a new designator: S8 (H4)')
     p.add_argument('id')
+    p.add_argument(
+        '--as', dest='as_label', metavar='LABEL', help='the new label the user named'
+    )
+    p.add_argument(
+        '--fka', action='store_true', help='write the old label as (FKA <old>)'
+    )
     p.set_defaults(handler=cmd_redesignate)
 
     p = sub.add_parser('list', help='chat-list letters (M2)')

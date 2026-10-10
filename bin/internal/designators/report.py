@@ -2,8 +2,8 @@ r"""Renders the end-of-response report from the session record.
 
 Implements rc/global_CLAUDE.md -> *Notices & Questions*: the fixed block order
 (*Placement and order*) and the three reporting tiers (*How much to report in
-chat*), with interpretation rules M3 (``-ext`` shows only in the turn that
-extends an item) and M4 (the one-line summary).  The agent pastes the output
+chat*), with interpretation rules M3 (``-ext`` stays on an item once it has
+been extended) and M4 (the one-line summary).  The agent pastes the output
 verbatim as the last thing in its response, so the report and the record can
 never disagree.
 
@@ -61,9 +61,9 @@ def one_line(summary: str) -> str:
     return first[: SUMMARY_LIMIT - 1].rstrip() + '…'
 
 
-def _label(row: Row, turn: str) -> str:
-    """The designator as shown: ``-ext`` in the turn that extended it (M3)."""
-    ext = '-ext' if row.kind in ITEM_KINDS and f'EXT {turn}:' in row.summary else ''
+def _label(row: Row) -> str:
+    """The designator as shown: ``-ext`` once the item has been extended (M3)."""
+    ext = '-ext' if row.kind in ITEM_KINDS and row.extended else ''
     return f'{row.designator}{ext}{row.old_label}'
 
 
@@ -73,7 +73,7 @@ def _item(row: Row, turn: str, full: bool) -> str:
         text = row.summary.replace(r'\n', '\n' + indent + '   ')
     else:
         text = one_line(row.summary)
-    return f'{indent}{_label(row, turn)}. {text}'
+    return f'{indent}{_label(row)}. {text}'
 
 
 def _block(heading: str, lines: list[str], intro: str | None = None) -> str:

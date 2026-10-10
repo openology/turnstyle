@@ -205,6 +205,19 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(row.label, 'D1 (B2)')
         self.assertIs(self.record.find(parse('B2')), row)
 
+    def test_a_label_the_user_names_is_used_as_given(self) -> None:
+        """Interpretation rule M13."""
+        row = self.record.redesignate('B2', T2, 'ZB1', fka=True)
+        self.assertEqual(row.label, 'ZB1 (FKA B2)')
+        with self.assertRaises(DecisionNeededError):
+            self.record.redesignate('B1', T2, 'ZB1')
+
+    def test_id_and_id_ext_name_the_same_item(self) -> None:
+        """Interpretation rule M15."""
+        self.assertIs(self.record.one('B1-ext'), self.record.one('b1'))
+        [(row, outcome)] = self.record.close(['B1-EXT'], 'ack', T2)
+        self.assertEqual((row.label, outcome), ('B1', 'ACKED'))
+
 
 class UserRedesignatedLabels(unittest.TestCase):
     """The user may re-designate their own label, FKA form included, into two."""
@@ -226,6 +239,13 @@ class UserRedesignatedLabels(unittest.TestCase):
     def test_a_shared_old_label_asks_which(self) -> None:
         with self.assertRaises(DecisionNeededError):
             self.record.find(parse('ZA5'))
+
+    def test_id_and_id_ext_rows_are_one_item_twice(self) -> None:
+        """Interpretation rule M15."""
+        record = make_record(
+            f'V1\tN\tLIVE\t{T1}\t--\ta\nV1-ext\tN\tLIVE\t{T1}\t--\tb\n'
+        )
+        self.assertTrue(any('also used by' in p for p in record.check()))
 
     def test_an_old_label_may_not_reuse_a_current_one(self) -> None:
         record = make_record(self.rows + f'ZA5\tN\tLIVE\t{T1}\t--\tclash\n')
@@ -314,11 +334,16 @@ class Report(unittest.TestCase):
         self.assertIn('A2. new decision', text)
         self.assertNotIn('old decision', text)
 
-    def test_ext_shows_only_in_the_extending_turn(self) -> None:
+    def test_ext_stays_once_added(self) -> None:
+        """Interpretation rule M3."""
         now = f'B1\tN\tLIVE\t{T1}\t--\tORIGINAL {T1}: x  EXT {T2}: y\n'
         before = f'B1\tN\tLIVE\t{T1}\t--\tORIGINAL {T1}: x  EXT {T1}: y\n'
+        legacy = f'B1-ext\tN\tLIVE\t{T1}\t--\tx\n'
+        plain = f'B1\tN\tLIVE\t{T1}\t--\tx\n'
         self.assertIn('B1-ext.', self.render(now))
-        self.assertNotIn('-ext', self.render(before))
+        self.assertIn('B1-ext.', self.render(before))
+        self.assertIn('B1-ext.', self.render(legacy))
+        self.assertNotIn('-ext', self.render(plain))
 
     def test_the_old_label_shows_in_its_written_form(self) -> None:
         rows = (

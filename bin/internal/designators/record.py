@@ -36,6 +36,7 @@ from .designator import (
     next_series,
     parse,
     parse_range,
+    strip_ext,
     sub_index,
     sub_marker,
 )
@@ -54,10 +55,12 @@ VERB_STATES = {
     'dismiss': 'DISMISSED',
 }
 _LEGACY_TURN = re.compile(r't\d+')
-# Older records sometimes kept a re-aired item's -ext marker in this column.  The
-# old label of a re-designated item is written bare, S8 (H4), or with FKA when the
-# user wrote it that way, ZA6 (FKA ZA5).
-_LABEL = re.compile(r'(\S+?)(?:-ext)?(?: \((FKA )?(\S+)\))?')
+# Older records sometimes kept a re-aired item's -ext marker in this column; it
+# names the item itself (M15).  The old label of a re-designated item is written
+# bare, S8 (H4), or with FKA when the user wrote it that way, ZA6 (FKA ZA5).
+_LABEL = re.compile(r'(\S+?)(-ext)?(?: \((FKA )?(\S+)\))?')
+# An extension marker in a summary, with or without its colon (M3).
+_EXT_MARK = re.compile(r'\bEXT (?:t?\d+(?:\.\d{8}T\d{6})?)\b')
 # The series of a damaged row, so that allocation never reuses it.
 _DAMAGED_SERIES = re.compile(r'([A-Za-z]{1,3})(?:\d|\t)')
 
@@ -91,6 +94,12 @@ class Row:
     alias: Designator | None = None
     raw: str | None = None
     fka: bool = False
+    legacy_ext: bool = False
+
+    @property
+    def extended(self) -> bool:
+        """Whether the item has ever been extended (M3)."""
+        return self.legacy_ext or bool(_EXT_MARK.search(self.summary))
 
     @property
     def old_label(self) -> str:
@@ -135,11 +144,20 @@ def _parse_row(raw: str) -> Row | str:
     if match is None:
         return f'designator {label!r} is malformed'
     designator = parse(match[1], bare_series=kind == 'L')
-    alias = parse(match[3]) if match[3] else None
-    if designator is None or (match[3] and alias is None):
+    alias = parse(match[4]) if match[4] else None
+    if designator is None or (match[4] and alias is None):
         return f'designator {label!r} is malformed'
     return Row(
-        designator, kind, state, born, closed, summary, alias, raw, fka=bool(match[2])
+        designator,
+        kind,
+        state,
+        born,
+        closed,
+        summary,
+        alias,
+        raw,
+        fka=bool(match[3]),
+        legacy_ext=bool(match[2]),
     )
 
 
@@ -262,7 +280,7 @@ class Record:
 
     def one(self, ref: str) -> Row:
         """The row a single designator names; a range is refused."""
-        if '-' in ref:
+        if '-' in strip_ext(ref):
             raise RefusedError(f'{ref!r} is a range; this takes one designator.')
         return self.resolve([ref])[0]
 
@@ -465,11 +483,15 @@ class Record:
             outcomes.append((row, state))
         return outcomes
 
-    def redesignate(self, ref: str, turn: str) -> Row:
-        """Gives a live item a new designator, keeping the old one beside it.
+    def redesignate(
+        self, ref: str, turn: str, as_label: str | None = None, fka: bool = False
+    ) -> Row:
+        """Gives a live item a new designator, keeping the old one beside it (M13).
 
-        The new designator is allocated as a new item of the same kind would be
-        this turn (M1), and the old label is carried permanently: ``S8 (H4)``.
+        A label the user names (``as_label``) is used as given, written with
+        ``FKA`` when ``fka`` says the user wrote it that way: ``ZA6 (FKA ZA5)``.
+        Otherwise the new designator is allocated as a new item of the same kind
+        would be this turn (M1).  The old label is carried permanently: ``S8 (H4)``.
         """
         row = self._live_item(ref, 're-designated')
         if row.alias is not None:
@@ -483,8 +505,18 @@ class Record:
             raise DecisionNeededError(
                 f'{row.label} has sub-items.  Should they move to the new label too?'
             )
-        new = self._allocate(row.kind, turn)
-        row.alias, row.designator = row.designator, new
+        if as_label is None:
+            new = self._allocate(row.kind, turn)
+        else:
+            new = parse(as_label)
+            if new is None or new.depth:
+                raise RefusedError(f'{as_label!r} is not a top-level designator.')
+            if any(new in r.names() for r in self.rows):
+                raise DecisionNeededError(
+                    f'{new} is already in {self.path.name}.  Which label should '
+                    f'{row.label} take?'
+                )
+        row.alias, row.designator, row.fka = row.designator, new, fka
         self._changed(row)
         return row
 

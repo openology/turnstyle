@@ -17,8 +17,8 @@
 ## What governs it
 
 1. **`rc/global_CLAUDE.md` is the specification.**  The relevant parts are *Notices & Questions* (lifecycles, reporting tiers, the `docs/designators/` format), *Lists & Designators* (series, sub-markers, ranges) and *Citing commits*.
-2. **The interpretation rules below fill the gaps it leaves.**  M1–M12 were approved by the repository owner in session <session-id> at turn 6.20260926T141305, and M14 at turn 11.20261009T214746.  M13 and M15 came out of building phase 1; the owner approved them in principle at turn 11, and their wording awaits approval.  The code implements them provisionally.
-3. **Where the code disagrees with either, the code is wrong** (M12).  A session that meets such a disagreement stops and reports it; it does not hand-edit around the script, and it does not follow the script against the rules.
+2. **The interpretation rules below fill the gaps it leaves.**  The repository owner approved them in session <session-id>: M1–M12 at turn 6.20260926T141305, M14 at turn 11.20261009T214746, and M13 and M15, with the revised texts of M3, M10 and M12, at turn 15.20261009T221306.
+3. **The code binds; these documents guide** (M12).  At run time a session uses what `desig` does as given.  A disagreement between the code and the rules is raised as a notice for the owner to settle, and a session stops and asks only where following the code would lose content or act outward-facing.
 
 A new interpretation rule needs the owner's approval of its exact text before it is written, per *Never write an assume-and-proceed policy without high-profile confirmation* in `rc/global_CLAUDE.md`, and a TODO entry for its risks.
 
@@ -30,7 +30,7 @@ Each rule is quoted as approved, followed by what it decides and where it lives 
 
 **M2 — The record is the list-letter ledger.**  "Every chat list gets a row of kind `L` in the session record, carrying its heading; a letter spoken for by a quoted foreign label gets one too.  The next letter follows the highest letter of any row."  A fourth kind in the record format.  `add_list`, `reserve`, `used_series`; `_allocate` writes the `L` row for a notice, question or decision list, with the heading `Notices`, `Questions` or `Decisions taken`.
 
-**M3 — `-ext` only in the extending turn.**  "An extended item shows as `<id>-ext` only in the turn it is extended; later re-airs use the bare designator."  The row's `EXT <turn>:` markers keep the history.  `report._label`.
+**M3 — `-ext` stays once added.**  "Once an item has been extended, every later report shows it as `<id>-ext` for as long as it is live.  The record's designator column keeps the bare `<id>`; the `EXT <turn>:` markers in the summary are what mark it extended and when."  Discarded: showing `-ext` only in the turn that extends the item (the first approved text), and writing `-ext` into the designator column.  An older row with `-ext` in that column, or with an `EXT <turn>` marker in a later rewording of its summary, counts as extended too.  `Row.extended`, `report._label`.
 
 **M4 — The one-line summary.**  "In the one-line tier, an item is shown by its opening bold sentence if it has one, else its first sentence cut at 150 characters."  Write a summary's first sentence in bold when it should be the one-liner.  `report.one_line`.
 
@@ -44,21 +44,21 @@ Each rule is quoted as approved, followed by what it decides and where it lives 
 
 **M9 — A stale mark is refused.**  "If an allocation above a section's `Last designator used` exists, `next` and `add` refuse; `--repair-mark` raises the mark and records a notice."  Phase 2.
 
-**M10 — The resolved file is never re-sorted.**  "A new resolved row is inserted at its numeric place within its series; existing rows are never re-sorted; unordered is a warning, not a failure."  Phase 2.
+**M10 — The resolved file is never re-sorted.**  "A new resolved row goes immediately after the last row of its series with a lower number, or before the series' first row if none is lower.  Existing rows are never moved.  Rows already out of order do not stop `desig`: it names them in a warning and carries on."  Discarded: refusing to work until the file is sorted, and re-sorting it.  Phase 2.
 
 **M11 — The revision guard.**  "`revise` refuses when any word of the old text is missing from the new, unless `--dropped` and `--authority` are given, and both are appended to the row."  Stricter than the prose rule: a pure rewording trips it.  A word is a run of letters, digits and underscores, and an encoded `\n` separates words like a space.  `record.Record.revise`.
 
-**M12 — The written spec outranks the script.**  "When `desig` and the written spec disagree, the script is wrong: the agent stops and reports it, and neither edits files by hand around the script nor follows the script against the spec."
+**M12 — The code binds; the written rules guide.**  "What `desig` does is binding: the agent uses its output as given, and does not reinterpret it, work around it by hand, or override it from the written rules.  The global rules and the approved M rules are the design the code is meant to implement.  When the agent finds the two disagree, it raises a notice naming both, and the owner decides whether the code or the text changes.  The exception is a disagreement where following the code would lose content or take an outward-facing action: there the agent stops and asks before acting."  Discarded: the written spec outranking the script at run time (the first approved text), which put the agent's reading of the prose back in charge; and a binding code with no duty to report a disagreement.
+
+**M13 — Where a re-designated item's new label comes from.**  "When the user names the new label, it is used as given, in the user's form: `ZA6 (FKA ZA5)`.  Otherwise the item is labelled as a new item of its kind would be in the turn the user asks for the re-designation: the next number in that turn's list of that kind if the turn has one, else the first number under a fresh letter, which later new items of that kind in the same turn then continue (M1).  Either way the old label follows the new one in parentheses, permanently: `S8 (H4)`."  Discarded: the highest letter's next number, the rules' `S7` → `S8` example read literally, which can collide with an item of an unrecorded list.  `record.Record.redesignate`, `--as` and `--fka`.
 
 **M14 — Sub-items count toward the tiers.**  "Every live notice or question row counts toward the reporting tiers, sub-items included."  Discarded: counting top-level items only.  `report.render`.
 
+**M15 — `<id>` and `<id>-ext` are one item.**  "`<id>` and `<id>-ext` always name the same item, wherever either is written: in a report, in a command, in the user's reply, or in the designator column of an older record (`H2-ext` is read as `H2`).  A record holding rows for both `V1` and `V1-ext` holds one item twice, and `check` reports it."  Discarded: treating `-ext` rows as separate items, and rejecting such records.  `designator.parse`, `record._LABEL`.
+
 ### Pending approval
 
-Revised texts for M3, M10, M12, M13 and M15 were put to the owner in session <session-id> at turn 13.20261009T215029.  The texts below stand until a revision is approved.
-
-**M13 — Re-designation allocates as a new item would.**  "Re-designating an item allocates its new designator exactly as a new item of the same kind in the current turn would get it (M1), and carries the old label after it: `S8 (H4)`."  Decides what "take the next unused designator as normal" means.  Discarded: the highest letter's next number, the rules' `S7` → `S8` example read literally, which collides with an item of an unrecorded body list when that list holds the highest letter.  `record.Record.redesignate`.
-
-**M15 — Older `-ext` rows are the item itself.**  "In an older record, a designator written with its `-ext` marker in the designator column (`H2-ext`) is read as the item it extends; where a record holds both `V1` and `V1-ext` rows, `check` reports them as a duplicate."  Discarded: treating `-ext` rows as separate items, or rejecting such records as malformed.  `record._LABEL`.
+None.
 
 ## Principles
 
@@ -110,7 +110,7 @@ Reading is more lenient than writing, because older records are historical artif
 - `note`, `ask`, `decide "<text>"` record a new notice, question or decision and print its designator (M1).
 - `sub <id> "<text>"`, `extend <id> "<text>"`, `revise <id> "<text>" [--dropped … --authority …]` change live items.
 - `ack`, `retire`, `close`, `dismiss <ids or ranges> [--why …]`, and `answer <id> "<text>"`, end items.  `ack` on a question is a read-receipt and changes nothing.  A range such as `KK1-KK7` covers the live top-level items in it.
-- `redesignate <id>` gives an item a new label, keeping the old one (M13).
+- `redesignate <id> [--as <label> [--fka]]` gives an item a new label, keeping the old one (M13).  `--as` takes a label the user named; `--fka` writes the old one as `(FKA <old>)`, for a user who wrote it that way.
 - `list new "<heading>"` prints the next series for a chat list.  `list reserve <series> "<heading>"` records one already spoken for: a quoted foreign label, or a list aired before this ledger existed.  Use `--turn` for the latter.
 - `report [--likely ID=WHY]... [--warn ID=TEXT]...` prints the report to paste verbatim as the last thing in the response.
 - `status` shows the session, turn, live counts, tier and next series.  `paths` lists the files to commit, and nothing for a `DISCARD` session.  `check [--file PATH]` validates a record.  `cite <rev>...` prints `<sha7> @<author date>`.

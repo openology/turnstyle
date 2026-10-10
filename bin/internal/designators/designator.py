@@ -46,6 +46,8 @@ _DESIGNATOR = re.compile(
     r'(?P<subs>(?:\.?[A-Za-z]+)?(?:\.[A-Za-z]+)*)'
 )
 _RANGE = re.compile(r'([A-Za-z]+)(\d+)-([A-Za-z]*)(\d+)')
+# <id>-ext and <id> name the same item (interpretation rule M15).
+_EXT = re.compile(r'-ext$', re.IGNORECASE)
 
 
 def is_ours(series: str) -> bool:
@@ -188,10 +190,11 @@ class Designator:
 def parse(text: str, *, bare_series: bool = False) -> Designator | None:
     """Parses a designator in the forms the user writes: ``b1``, ``B2a``, ``B2.a``.
 
-    The series is upper-cased and sub-markers lower-cased.  With ``bare_series``,
-    a series alone (``K``) is accepted too.  Returns None for anything else.
+    The series is upper-cased and sub-markers lower-cased.  A trailing ``-ext``
+    is dropped, because ``B2-ext`` is ``B2`` (M15).  With ``bare_series``, a
+    series alone (``K``) is accepted too.  Returns None for anything else.
     """
-    text = text.strip()
+    text = strip_ext(text)
     if bare_series and _SERIES.fullmatch(text.upper()):
         return Designator(text.upper())
     match = _DESIGNATOR.fullmatch(text)
@@ -199,6 +202,11 @@ def parse(text: str, *, bare_series: bool = False) -> Designator | None:
         return None
     subs = tuple(s.lower() for s in match['subs'].lstrip('.').split('.') if s)
     return Designator(match['series'].upper(), int(match['number']), subs)
+
+
+def strip_ext(text: str) -> str:
+    """``text`` without surrounding space or a trailing ``-ext`` (M15)."""
+    return _EXT.sub('', text.strip())
 
 
 def parse_range(text: str) -> tuple[str, int, int] | None:
