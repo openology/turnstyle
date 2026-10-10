@@ -113,6 +113,10 @@ class FreshSeriesPerKindPerTurn(unittest.TestCase):
         self.assertEqual(record.redesignate('B1', T2).label, 'C1 (B1)')
         self.assertEqual(record.add_item('N', 'new notice', T2).label, 'C2')
 
+    def test_a_user_label_born_this_turn_is_not_claudes_list(self) -> None:
+        record = make_record(f'ZA8\tN\tLIVE\t{T1}\t--\tthe user coined this\n')
+        self.assertEqual(record.add_item('N', 'mine', T1).label, 'A1')
+
     def test_prose_above_the_header_is_not_a_series(self) -> None:
         record = Record(Path('/x.tsv'), f'Session notes\n{HEADER}\n')
         self.assertEqual(record.add_item('N', 'x', T1).label, 'A1')

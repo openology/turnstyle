@@ -135,6 +135,7 @@ These are contained choices made while building, listed so that they can be revi
 
 - `ack` on a question exits 0 with a read-receipt message, so a batch that mirrors an `ACK` naming both kinds still succeeds.
 - A range that covers no live item, and a designator that names nothing, raise `DecisionNeededError`, as *Lifecycles* asks ("names an item you cannot resolve — ask").
+- A row in the user's `ZA`–`ZZ` block, or any series containing `Q`, never counts as the turn's list under M1, so a label the user coins this turn does not pull the agent's new items into the user's block.
 - An old label shared by several rows names none of them on its own: it raises `DecisionNeededError` and lists the rows, so that the user says which.
 - `paths` leaves out a file outside the project root and a git-ignored file, and says so on standard error.
 - `one_line` marks a cut with `…`.

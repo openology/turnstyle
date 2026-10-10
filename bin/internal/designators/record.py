@@ -314,6 +314,7 @@ class Record:
             r.designator.series
             for r in self.rows
             if r.born == turn
+            and is_ours(r.designator.series)
             and (
                 (r.kind == 'L' and r.summary == LIST_HEADINGS[kind])
                 or (r.kind == kind and r.designator.depth == 0 and r.alias is None)
