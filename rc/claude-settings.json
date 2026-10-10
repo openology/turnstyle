@@ -39,6 +39,16 @@
     "rust-analyzer-lsp@claude-plugins-official": true
   },
   "hooks": {
+    "InstructionsLoaded": [
+      {
+        "hooks": [
+          {
+            "command": "python3 /home/user0/.claude/hooks/record_instructions_loaded.py",
+            "type": "command"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "hooks": [

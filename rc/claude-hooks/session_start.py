@@ -4,7 +4,8 @@
 It also checks that the global rule files are installed: rc/global_CLAUDE.md keeps
 most rules in ~/.claude/rules and ~/.claude/docs, linked into ~/stuff by
 rc/symlink-map.sh, and a session without them would run without those rules and
-not know it.  A broken install puts a STOP notice into the session's context.
+not know it.  A broken install is shown to the user, and marks the session so
+that log_user_input.py refuses every prompt in it (see rule_links.py).
 """
 
 import json
@@ -68,6 +69,7 @@ if not log_path.exists():
         f'{make_header(f"Session {session_id}", session_id, created)}\n'
     )
 
+context = []
 if session_title:
     message = (
         f'System Info: Session launched with pre-set title '
@@ -75,64 +77,51 @@ if session_title:
         f'already satisfied — do not prompt for /rename.'
     )
     dbg(message)
-    print(message)
+    context.append(message)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rule_links  # noqa: E402
 
-# Linked directory -> tracked source, and the files each must offer.  Every file
-# the source holds must also be visible through the link.
-REPO = Path(__file__).resolve().parents[2]
-RULE_LINKS = {
-    Path.home() / '.claude' / 'rules': REPO / 'rc' / 'claude-rules',
-    Path.home() / '.claude' / 'docs': REPO / 'rc' / 'claude-docs',
-}
-REQUIRED = {
-    'rules': [
-        'citing-commits.md',
-        'coding-guidance.md',
-        'designator-record-format.md',
-        'designator-records.md',
-        'git-conventions.md',
-        'todo-files.md',
-    ],
-    'docs': ['collisions-across-branches.md'],
-}
-
-
-def rule_install_problems() -> list[str]:
-    """Every way the rule links fall short; empty when they are installed."""
-    problems = []
-    for link, source in RULE_LINKS.items():
-        names = REQUIRED[link.name]
-        missing_source = [n for n in names if not (source / n).is_file()]
-        if missing_source:
-            problems.append(f'{source} lacks {", ".join(missing_source)}')
-        if not link.is_symlink() and not link.is_dir():
-            problems.append(f'{link} does not exist')
-            continue
-        if link.resolve() != source.resolve():
-            problems.append(f'{link} resolves to {link.resolve()}, not {source}')
-        expected = set(names) | {f.name for f in source.glob('*.md')}
-        unseen = sorted(n for n in expected if not (link / n).is_file())
-        if unseen:
-            problems.append(f'{link} does not show {", ".join(unseen)}')
-    return problems
-
-
+user_message = None
 try:
-    problems = rule_install_problems()
-except Exception as e:
-    problems = [f'the check itself failed: {e}']
-    log_error(f'rule install check: {traceback.format_exc()}')
-if problems:
-    message = (
-        'System Info: STOP -- the global rule files are not installed correctly: '
-        + '; '.join(problems)
-        + '.  rc/global_CLAUDE.md keeps most of its rules in ~/.claude/rules and '
-        '~/.claude/docs, so this session may be running without them.  Tell the '
-        'user to re-run ~/stuff/setupStuff.sh, and do no other work until they '
-        'have, or until they tell you to proceed; diagnosing the links is allowed.  '
-        f'If told to proceed, read the tracked copies in {REPO}/rc/claude-rules/ and '
-        f'{REPO}/rc/claude-docs/ before relying on any rule they hold.'
+    if rule_links.skipped():
+        user_message = (
+            f'{rule_links.SKIP_VAR} is set: the check that the global rule files '
+            'are installed is skipped for this session.'
+        )
+        context.append(f'System Info: {user_message}')
+    else:
+        found = rule_links.problems()
+        if found:
+            rule_links.mark_broken(session_id, found)
+            user_message = (
+                'STOP: the global rule files are not installed correctly: '
+                + '; '.join(found)
+                + '.  Every prompt in this session will be refused.  '
+                + rule_links.fix_text()
+            )
+            context.append(
+                'System Info: the global rule files are not installed, so this '
+                'session runs without most of the global rules, and the prompt '
+                f'hook refuses every prompt: {"; ".join(found)}.'
+            )
+        else:
+            rule_links.clear_mark(session_id)
+except Exception:
+    log_error(f'rule link check: {traceback.format_exc()}')
+
+if user_message is None:
+    if context:
+        print('\n'.join(context))
+else:
+    print(
+        json.dumps(
+            {
+                'systemMessage': user_message,
+                'hookSpecificOutput': {
+                    'hookEventName': 'SessionStart',
+                    'additionalContext': '\n'.join(context),
+                },
+            }
+        )
     )
-    dbg(message)
-    print(message)
