@@ -97,7 +97,7 @@ End-of-response reporting has three blocks, an optional fourth, a fixed order, a
 How much of each live item the response carries depends on how many are live.  The count is **notices and questions combined**, live ones only; retired and closed items are not counted and are not listed.  The full text of every item lives in `docs/designators/` at every tier, so nothing below trades away the record — only how much of it is repeated.
 
 * **Eight or fewer: every live item in full.**  This is the default and the reason the record can be terse: the response is where I actually read them.
-* **Nine or more: one line per live item.**  Give each its designator and a one-line summary, still listing *every* live item, and say that the full text is in `docs/designators/<session-id>.txt`.  Never silently drop an item to make the list shorter; a line each is the floor, not a budget to spend on the interesting ones.
+* **Nine or more: one line per live item.**  Give each its designator and a one-line summary, still listing *every* live item, and say that the full text is in `docs/designators/<session-id>.tsv`.  Never silently drop an item to make the list shorter; a line each is the floor, not a budget to spend on the interesting ones.
 * **Eleven or more: two things are added.**  Mark the notices heading so the count is impossible to miss — `**NOTICES**  -----> consider bulk retirement` — and open a `**LIKELY RESOLVED ITEMS**` section immediately *before* `**NOTICES**`, listing the designators you believe are ready to retire with **at most 150 characters each** saying why.  Judging an item resolved is a recommendation and never an action: it stays live, and it is still listed in its own block below.
 
 ### `docs/designators/`
@@ -263,7 +263,7 @@ This is the deliberate case.  A rebase is a history-changing operation asked for
 ### Out of scope (Lists & Designators)
 
 * **Output files are generally exempt.** Documents, plans, reports, and anything else written to disk keep their natural numbering with the following bulleted exceptions:
-  - `docs/designators/<session-id>.txt` must retain the designators of the session it records, exactly as they were aired.  Carrying a chat designator verbatim is the file's whole function: a row that renumbered would no longer resolve the reference it exists to preserve.
+  - `docs/designators/<session-id>.tsv` must retain the designators of the session it records, exactly as they were aired.  Carrying a chat designator verbatim is the file's whole function: a row that renumbered would no longer resolve the reference it exists to preserve.
   - The `open-questions-claude.tmp` and `open-questions-claude/` exceptions that stood here are withdrawn; see *Retired: `open-questions-claude.tmp`* above.  TODO-A16 survives them, since the general question of designators in document outputs is untouched by the retirement.
 
   (Note that further guidance for managing list ambiguity in document outputs is an open item — TODO-A16, TODO-I1, and TODO-I2.)
