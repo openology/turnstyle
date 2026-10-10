@@ -1,6 +1,6 @@
 """The few read-only git queries ``desig`` needs.  Nothing here writes to git.
 
-Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.  Read it
 before changing this file, and change it in the same commit.
 """
 

@@ -4,7 +4,7 @@
 Keeps a session's record in docs/designators/<session-id>.tsv, allocates list
 letters and designators, and prints the end-of-response report from the record.
 Run ``desig --help`` for the commands.  The design, the interpretation rules it
-encodes and how to maintain it are in docs/desig-design.md; read it before
+encodes and how to maintain it are in docs/tool-spec-for-desig.md; read it before
 changing this file.
 """
 

@@ -2,7 +2,7 @@
 """Tests for ``desig`` (bin/desig, bin/internal/designators/).
 
 Each class pins one rule from rc/global_CLAUDE.md or one interpretation rule
-from docs/desig-design.md, so that a failure names the rule it breaks.  Run with
+from docs/tool-spec-for-desig.md, so that a failure names the rule it breaks.  Run with
 ``python3 bin/tests/test_desig.py``.
 """
 

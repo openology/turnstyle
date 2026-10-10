@@ -7,7 +7,7 @@ the session's user-inputs log -- the same id the UserPromptSubmit hook
 (rc/claude-hooks/log_user_input.py) injects into context as ``System Info: Turn``.
 That hook records the log's current path in ``~/.claude/sessions/<session-id>``.
 
-Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.  Read it
 before changing this file, and change it in the same commit.
 """
 

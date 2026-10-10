@@ -11,7 +11,7 @@
 | `bin/desig` | The command.  On `PATH` through `~/stuff/bin`; a thin entry point. |
 | `bin/internal/designators/` | The package: `designator.py` (series, sub-markers, parsing, ranges), `session.py` (finding the session and turn), `gitutil.py` (read-only git), `record.py` (the record model, allocation, lifecycle, checks, locking), `report.py` (the end-of-response report), `cli.py` (commands). |
 | `bin/tests/test_desig.py` | Tests, one class per rule.  `python3 bin/tests/test_desig.py`. |
-| `docs/desig-design.md` | This document. |
+| `docs/tool-spec-for-desig.md` | This document. |
 | `.claude/rules/desig-spec.md` | A path-scoped Claude rule that sends a session here before it changes any file above. |
 
 ## What governs it

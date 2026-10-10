@@ -12,7 +12,7 @@ change is written back byte for byte.  Every change happens inside
 ``open_record``, which holds a lock, and is written atomically only if the whole
 call succeeds.
 
-Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.  Read it
 before changing this file, and change it in the same commit.
 """
 
@@ -581,7 +581,7 @@ def preamble(session: Session) -> list[str]:
     )
     lines.append(
         '# kinds: N notice, Q question, D decision taken, L chat-list letter '
-        '(docs/desig-design.md in ~/stuff, rule M2).'
+        '(docs/tool-spec-for-desig.md in ~/stuff, rule M2).'
     )
     return lines
 

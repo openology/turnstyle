@@ -2,7 +2,7 @@
 
 The rules implemented here live in rc/global_CLAUDE.md.  The gaps those rules
 leave, the interpretation rules that fill them, the architecture, and
-how to maintain this package are in docs/desig-design.md.  What this code does
+how to maintain this package are in docs/tool-spec-for-desig.md.  What this code does
 is binding; a disagreement with those documents is raised for the owner to
 settle (interpretation rule M12).
 """

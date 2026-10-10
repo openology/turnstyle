@@ -10,7 +10,7 @@ first level (skipping q), lowercase roman numerals at the second, as in the
 rules' own example ``B2.a.i``.  The rules show nothing deeper, so a third level
 is a decision for the user.
 
-Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.  Read it
 before changing this file, and change it in the same commit.
 """
 

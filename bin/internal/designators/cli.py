@@ -3,7 +3,7 @@
 Exit status: 0 done, 1 refused (nothing changed), 2 usage error, 3 the user must
 decide (nothing changed; the message is the question to put to them).
 
-Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.  Read it
 before changing this file, and change it in the same commit.
 """
 
@@ -31,7 +31,7 @@ record docs/designators/<session-id>.tsv and prints the end-of-response report
 from it.  The session comes from $CLAUDE_CODE_SESSION_ID and the turn from the
 session's user-inputs log, so neither is ever typed by hand.
 
-Design, interpretation rules and maintenance: docs/desig-design.md in ~/stuff.
+Design, interpretation rules and maintenance: docs/tool-spec-for-desig.md in ~/stuff.
 """
 
 APPLY_HELP = """\

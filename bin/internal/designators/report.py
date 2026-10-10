@@ -7,7 +7,7 @@ been extended) and M4 (the one-line summary).  The agent pastes the output
 verbatim as the last thing in its response, so the report and the record can
 never disagree.
 
-Design, interpretation rules and maintenance rules: docs/desig-design.md.  Read it
+Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.  Read it
 before changing this file, and change it in the same commit.
 """
 
