@@ -34,7 +34,7 @@ Each rule is quoted as approved, followed by what it decides and where it lives 
 
 **M4 — The one-line summary.**  "In the one-line tier, an item is shown by its opening bold sentence if it has one, else its first sentence cut at 150 characters."  Write a summary's first sentence in bold when it should be the one-liner.  `report.one_line`.
 
-**M5 — What makes a TODO series letter used.**  "A TODO series letter is used if it heads a section, is listed in `Retired Sections`, or is the series of a resolved-file row or an `FKA` tag; a mention anywhere else is not."  M5.a: `stuff`'s next new section is therefore G.  M5.b: "Letters containing `Q` are skipped for TODO series too."  Phase 2.
+**M5 — What makes a TODO series letter used.**  "A TODO series letter is used if it heads a section, is listed in `Retired Sections`, or is the series of a resolved-file row or an `FKA` tag; a mention anywhere else is not."  M5.a: "Letters containing `Q` are skipped for TODO series."  Phase 2.
 
 **M6 — Allocation versus mention.**  "An allocation is a TODO-file line beginning `* TODO-X<n>`, a resolved-file line beginning `TODO-X<n>:`, a designator inside `(FKA …)`, or the first field of a record row; every other occurrence is a mention."  Phases 2 and 3.
 
@@ -44,7 +44,7 @@ Each rule is quoted as approved, followed by what it decides and where it lives 
 
 **M9 — A stale mark is refused.**  "If an allocation above a section's `Last designator used` exists, `next` and `add` refuse; `--repair-mark` raises the mark and records a notice."  Phase 2.
 
-**M10 — The resolved file is never re-sorted.**  "A new resolved row is inserted at its numeric place within its series; existing rows are never re-sorted; disorder is a warning, not a failure."  Phase 2.
+**M10 — The resolved file is never re-sorted.**  "A new resolved row is inserted at its numeric place within its series; existing rows are never re-sorted; unordered is a warning, not a failure."  Phase 2.
 
 **M11 — The revision guard.**  "`revise` refuses when any word of the old text is missing from the new, unless `--dropped` and `--authority` are given, and both are appended to the row."  Stricter than the prose rule: a pure rewording trips it.  A word is a run of letters, digits and underscores, and an encoded `\n` separates words like a space.  `record.Record.revise`.
 
