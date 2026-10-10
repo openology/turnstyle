@@ -16,7 +16,7 @@
 
 ## What governs it
 
-1. **`rc/global_CLAUDE.md` is the specification.**  The relevant parts are *Notices & Questions* (lifecycles, reporting tiers, the `docs/designators/` format), *Lists & Designators* (series, sub-markers, ranges) and *Citing commits*.
+1. **`rc/global_CLAUDE.md` is the specification.**  The relevant parts are *Notices & Questions* (lifecycles, reporting tiers, the `docs/designators/` format), *Lists & Designators* (series, sub-markers, ranges), and the commit-citation rules it points to in `rc/claude-rules/citing-commits.md`.
 2. **The interpretation rules below fill the gaps it leaves.**  The repository owner approved them in session <session-id>: M1–M12 at turn 6.20260926T141305, M14 at turn 11.20261009T214746, and M13 and M15, with the revised texts of M3, M10 and M12, at turn 15.20261009T221306.
 3. **The code binds; these documents guide** (M12).  At run time a session uses what `desig` does as given.  A disagreement between the code and the rules is raised as a notice for the owner to settle, and a session stops and asks only where following the code would lose content or act outward-facing.
 

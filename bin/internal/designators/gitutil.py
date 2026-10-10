@@ -42,7 +42,7 @@ def is_ignored(path: Path, root: Path) -> bool:
 def cite(rev: str, cwd: Path) -> str:
     """A commit citation, ``<sha7> @<author date>``, read from git.
 
-    The form rc/global_CLAUDE.md -> *Citing commits* requires.  Both halves come
+    The form rc/claude-rules/citing-commits.md requires.  Both halves come
     from ``git log``, because a reconstructed date makes a citation permanently
     unfollowable by ``sha-map.py repoint``.
     """
