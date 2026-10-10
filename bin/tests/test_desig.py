@@ -223,6 +223,31 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual((row.label, outcome), ('B1', 'ACKED'))
 
 
+class UserCoinedLabels(unittest.TestCase):
+    """A designator the user coins is a notice under their label."""
+
+    def test_coin_records_a_live_notice_born_this_turn(self) -> None:
+        record = make_record()
+        row = record.coin('za8', 'their request', T2)
+        self.assertEqual(
+            (row.label, row.kind, row.state, row.born), ('ZA8', 'N', 'LIVE', T2)
+        )
+        self.assertEqual(record.add_item('N', 'mine', T2).label, 'A1')
+
+    def test_fka_and_refusals(self) -> None:
+        record = make_record(f'ZA5\tN\tLIVE\t{T1}\t--\told\n')
+        with self.assertRaises(DecisionNeededError):
+            record.coin('ZA5', 'again', T2)
+        with self.assertRaises(DecisionNeededError):
+            record.coin('ZA9', 'reuses a current label as its old one', T2, fka='ZA5')
+        self.assertEqual(record.coin('ZA6', 'x', T2, fka='ZA4').label, 'ZA6 (FKA ZA4)')
+        with self.assertRaises(RefusedError):
+            record.coin('B3', 'in the series the agent allocates', T2)
+        self.assertEqual(record.coin('B3', 'x', T2, outside_block=True).label, 'B3')
+        with self.assertRaises(RefusedError):
+            record.coin('ZA8.a', 'a sub-label', T2)
+
+
 class UserRedesignatedLabels(unittest.TestCase):
     """The user may re-designate their own label, FKA form included, into two."""
 

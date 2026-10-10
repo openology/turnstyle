@@ -37,6 +37,7 @@ Design, interpretation rules and maintenance: docs/tool-spec-for-desig.md in ~/s
 APPLY_HELP = """\
 One operation per line; blank lines and lines starting with # are skipped:
   note <text>           ask <text>            decide <text>
+  coin <label> <text>
   sub <id> <text>       extend <id> <text>    answer <id> <text>
   ack|retire|close|dismiss <id or range> ...
   redesignate <id> [--as <label>]   list <heading>   reserve <series> <heading>
@@ -64,6 +65,15 @@ def _closed(outcomes: list) -> list[str]:
 
 def cmd_item(args: argparse.Namespace) -> int:
     return _change(args, lambda r, t: [r.add_item(args.kind, args.text, t).label])
+
+
+def cmd_coin(args: argparse.Namespace) -> int:
+    return _change(
+        args,
+        lambda r, t: [
+            r.coin(args.label, args.text, t, args.fka, args.outside_block).label
+        ],
+    )
 
 
 def cmd_sub(args: argparse.Namespace) -> int:
@@ -221,6 +231,8 @@ def _apply_line(record: Record, turn: str, verb: str, rest: str) -> str:
     if verb in ('note', 'ask', 'decide'):
         kind = {'note': 'N', 'ask': 'Q', 'decide': 'D'}[verb]
         return record.add_item(kind, rest, turn).label
+    if verb == 'coin':
+        return record.coin(first, tail, turn).label
     if verb == 'sub':
         return record.add_sub(first, tail, turn).label
     if verb == 'extend':
@@ -243,6 +255,7 @@ APPLY_VERBS = {
     'note': 1,
     'ask': 1,
     'decide': 1,
+    'coin': 2,
     'sub': 2,
     'extend': 2,
     'answer': 2,
@@ -303,6 +316,19 @@ def build_parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name, help=f'record {what}; prints its designator (M1)')
         p.add_argument('text')
         p.set_defaults(handler=cmd_item, kind=kind)
+
+    p = sub.add_parser(
+        'coin', help='record a designator the user coined, as a live notice'
+    )
+    p.add_argument('label', help='the label as the user wrote it, e.g. ZA8')
+    p.add_argument('text')
+    p.add_argument('--fka', metavar='OLD', help='an old label the user gave it')
+    p.add_argument(
+        '--outside-block',
+        action='store_true',
+        help='the user wrote a label outside ZA-ZZ; record it anyway',
+    )
+    p.set_defaults(handler=cmd_coin)
 
     p = sub.add_parser('sub', help='add a sub-item to a live item: H2 -> H2.a')
     p.add_argument('id')

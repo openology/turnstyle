@@ -110,6 +110,7 @@ Reading is more lenient than writing, because older records are historical artif
 - `note`, `ask`, `decide "<text>"` record a new notice, question or decision and print its designator (M1).
 - `sub <id> "<text>"`, `extend <id> "<text>"`, `revise <id> "<text>" [--dropped … --authority …]` change live items.
 - `ack`, `retire`, `close`, `dismiss <ids or ranges> [--why …]`, and `answer <id> "<text>"`, end items.  `ack` on a question is a read-receipt and changes nothing.  A range such as `KK1-KK7` covers the live top-level items in it.
+- `coin <label> "<text>" [--fka <old>] [--outside-block]` records a designator the user coined as a live notice under their label, born this turn.  It refuses a label already in the record, a sub-label, and a label in the agent's own series unless `--outside-block` says the user wrote it; `--fka` carries an old label the user gave, written `ZA6 (FKA ZA5)`.  In `apply`, `coin <label> <text>` takes no flags.
 - `redesignate <id> [--as <label> [--fka]]` gives an item a new label, keeping the old one (M13).  `--as` takes a label the user named; `--fka` writes the old one as `(FKA <old>)`, for a user who wrote it that way.
 - `list new "<heading>"` prints the next series for a chat list.  `list reserve <series> "<heading>"` records one already spoken for: a quoted foreign label, or a list aired before this ledger existed.  Use `--turn` for the latter.
 - `report [--likely ID=WHY]... [--warn ID=TEXT]...` prints the report to paste verbatim as the last thing in the response.
@@ -143,7 +144,7 @@ These are contained choices made while building, listed so that they can be revi
 ## Maintaining desig
 
 - **Code, tests and this document change together, in one commit.**  A behaviour change without its paragraph here is a defect.
-- **The rules come first.**  When `rc/global_CLAUDE.md` changes a rule this script implements, change the script and this document to match.  When they already disagree, fix the script (M12).
+- **The rules come first.**  When `rc/global_CLAUDE.md` changes a rule this script implements, change the script and this document to match.  When they already disagree, raise it as a notice and let the owner decide whether the script or the text changes (M12).
 - **New interpretation rules need approval first.**  Surface the exact text to the owner, file its risks in `docs/TODO.md`, and write it here as the next M number only once it is approved.  Until then, list it under *Pending approval*.
 - **Every rule has a test class.**  Name the class for the rule, and run `python3 bin/tests/test_desig.py` before committing.
 - **Keep the record format additive.**  Older records must keep parsing.  Never rewrite another session's record; `check` on one is informational.

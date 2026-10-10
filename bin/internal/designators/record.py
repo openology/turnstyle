@@ -343,6 +343,58 @@ class Record:
             Row(self._allocate(kind, turn), kind, state, turn, '--', summary)
         )
 
+    def coin(
+        self,
+        label: str,
+        text: str,
+        turn: str,
+        fka: str | None = None,
+        outside_block: bool = False,
+    ) -> Row:
+        """A designator the user coined: a live notice under their label.
+
+        The rules make it a notice born the turn it is coined.  A label in the
+        series the agent allocates is refused unless ``outside_block`` says the user
+        really wrote it, and ``fka`` carries an old label the user gave, as in
+        ``ZA6 (FKA ZA5)``.
+        """
+        designator = parse(label)
+        if designator is None or designator.depth:
+            raise RefusedError(f'{label!r} is not a top-level designator.')
+        if is_ours(designator.series) and not outside_block:
+            raise RefusedError(
+                f'{designator} is in a series the agent allocates, not the ZA-ZZ block '
+                'the user coins from.  Pass --outside-block if the user wrote it.'
+            )
+        alias = None
+        if fka is not None:
+            alias = parse(fka)
+            if alias is None or alias.depth:
+                raise RefusedError(f'{fka!r} is not a top-level designator.')
+        # The new label must be unused; an old label may be shared (see check),
+        # but never be some row's current label.
+        clashes = [r for r in self.rows if designator in r.names()]
+        if alias is not None:
+            clashes += [r for r in self.rows if r.designator == alias]
+        if clashes:
+            labels = ', '.join(r.label for r in clashes)
+            raise DecisionNeededError(
+                f'{label} clashes with {labels} in {self.path.name}.  '
+                'Which label is meant?'
+            )
+        return self._append(
+            Row(
+                designator,
+                'N',
+                'LIVE',
+                turn,
+                '--',
+                encode(text),
+                alias,
+                fka=bool(alias),
+            )
+        )
+
     def add_sub(self, parent_ref: str, text: str, turn: str) -> Row:
         """A sub-item of a live notice or question: ``H2`` gains ``H2.a``."""
         parent = self.one(parent_ref)
