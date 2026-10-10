@@ -1,6 +1,6 @@
 r"""The session record, ``docs/designators/<session-id>.tsv``.
 
-The format is rc/global_CLAUDE.md -> *Notices & Questions* -> *docs/designators/*:
+The format is rc/claude-rules/designator-record-format.md:
 comment lines beginning ``#`` above a header row, then one row per designator
 with six tab-separated fields -- designator, kind, state, born, closed, summary.
 Fields are never quoted or escaped, and a line break inside a summary is the two
