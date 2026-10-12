@@ -226,10 +226,6 @@ The rules for TODO files and resolved-TODO files -- how items are designated, wh
 
 These rules are in `~/.claude/rules/citing-commits.md`, tracked as `~/stuff/rc/claude-rules/citing-commits.md`, which Claude Code loads at session start just as it loads this file.  If that file's text is not in your context, read it before citing a commit.  If neither copy exists, stop and tell me.
 
-## Sensitive language
-
-These rules are in `~/.claude/rules/sensitive-language.md`, tracked as `~/stuff/rc/claude-rules/sensitive-language.md`, which Claude Code loads at session start just as it loads this file.  If that file's text is not in your context, read it before writing in a repository that has a `SENSITIVE_LANGUAGE` file.  If neither copy exists, stop and tell me.
-
 ## Coding Guidance
 
 These rules are in `~/.claude/rules/coding-guidance.md`, tracked as `~/stuff/rc/claude-rules/coding-guidance.md`, which Claude Code loads at session start just as it loads this file.  If that file's text is not in your context, read it before writing or changing a script or code.  If neither copy exists, stop and tell me.
