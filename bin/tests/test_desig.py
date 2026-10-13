@@ -12,6 +12,7 @@ import contextlib
 import io
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -503,6 +504,64 @@ class CommandLine(unittest.TestCase):
         code, out, err = self.run_cli('paths')
         self.assertEqual((code, out), (0, ''))
         self.assertIn('DISCARD', err)
+
+    def rename_log(self, title: str) -> None:
+        """What the prompt hook does on /rename: a new log, recorded as current."""
+        renamed = self.log.with_name(f'2026-01-01__{title}__{SID}.md')
+        renamed.write_text(self.log.read_text())
+        (session_mod.SESSIONS_DIR / SID).write_text(str(renamed))
+        self.log = renamed
+
+    def test_a_discard_session_keeps_its_record_under_discard(self) -> None:
+        self.rename_log('DISCARD.x')
+        self.assertEqual(self.run_cli('note', 'hello')[0], 0)
+        discard = self.record.parent / 'discard' / self.record.name
+        self.assertTrue(discard.is_file())
+        self.assertFalse(self.record.exists())
+
+    def test_a_rename_that_flips_discard_moves_the_record(self) -> None:
+        self.run_cli('note', 'kept')
+        self.rename_log('DISCARD.x')
+        code, out, err = self.run_cli('report')
+        discard = self.record.parent / 'discard' / self.record.name
+        self.assertEqual(code, 0)
+        self.assertIn('kept', out)
+        self.assertIn('moved the record', err)
+        self.assertFalse(self.record.exists())
+        text = discard.read_text()
+        self.assertIn(f'# moved from docs/designators/{SID}.tsv at turn {T2}', text)
+        self.assertLess(text.index('# moved from'), text.index(HEADER))
+        self.rename_log('plain')
+        self.assertEqual(self.run_cli('ack', 'A1')[0], 0)
+        self.assertTrue(self.record.is_file())
+        self.assertFalse(discard.exists())
+        self.assertIn('ACKED', self.record.read_text())
+
+    def test_a_rename_without_a_flip_moves_nothing(self) -> None:
+        self.run_cli('note', 'kept')
+        self.rename_log('renamed')
+        code, _, err = self.run_cli('report')
+        self.assertEqual(code, 0)
+        self.assertNotIn('moved', err)
+        self.assertTrue(self.record.is_file())
+
+    def test_two_copies_are_never_merged(self) -> None:
+        self.run_cli('note', 'kept')
+        discard = self.record.parent / 'discard' / self.record.name
+        discard.parent.mkdir()
+        discard.write_text(self.record.read_text())
+        self.rename_log('DISCARD.x')
+        self.assertEqual(self.run_cli('report')[0], 1)
+        self.assertTrue(self.record.exists())
+
+    def test_a_tracked_record_is_never_moved(self) -> None:
+        root = Path(self.tmp.name)
+        self.run_cli('note', 'kept')
+        subprocess.run(['git', 'init', '-q', str(root)], check=True)
+        subprocess.run(['git', '-C', str(root), 'add', str(self.record)], check=True)
+        self.rename_log('DISCARD.x')
+        self.assertEqual(self.run_cli('report')[0], 3)
+        self.assertTrue(self.record.exists())
 
     def test_cite_reads_git(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()) as out:

@@ -1,5 +1,8 @@
 r"""The session record, ``docs/designators/<session-id>.tsv``.
 
+A DISCARD session keeps it in ``docs/designators/discard/`` instead, and
+``relocate`` moves it when a rename changes which of the two applies.
+
 The format is rc/claude-rules/designator-record-format.md:
 comment lines beginning ``#`` above a header row, then one row per designator
 with six tab-separated fields -- designator, kind, state, born, closed, summary.
@@ -40,6 +43,7 @@ from .designator import (
     sub_index,
     sub_marker,
 )
+from .gitutil import is_tracked
 from .session import TURN_ID, Session
 
 HEADER = 'designator\tkind\tstate\tborn\tclosed\tsummary'
@@ -717,6 +721,50 @@ def open_record(session: Session, *, write: bool) -> Iterator[Record]:
         yield record
         if write and record.dirty:
             _write(path, record.text())
+
+
+def relocate(session: Session) -> str | None:
+    """Moves the record to where the session's DISCARD status now puts it.
+
+    The record is named for the session id, which a rename keeps, but a rename
+    that adds or drops ``DISCARD`` moves it between ``docs/designators/`` and
+    ``docs/designators/discard/``.  Returns a line describing the move, or None
+    when there was nothing to move.  A tracked source is never moved, because
+    that would delete a committed file, and two copies are never merged.
+    """
+    source, target = session.other_record_path, session.record_path
+    if not source.exists():
+        return None
+    first, second = sorted((source, target), key=lambda p: str(p.absolute()))
+    with _locked(first), _locked(second):
+        if not source.exists():
+            return None
+        shown_source, shown_target = session.relative(source), session.relative(target)
+        if target.exists():
+            raise RefusedError(
+                f'The record is in both {shown_source} and {shown_target}; keep one '
+                'by hand before desig touches either.'
+            )
+        if is_tracked(source, session.root):
+            raise DecisionNeededError(
+                f'The session was renamed {"into" if session.is_discard else "out of"} '
+                f'DISCARD, so its record belongs at {shown_target}, but '
+                f'{shown_source} is tracked by git and moving it would delete a '
+                'committed file.  Ask the user whether to move it by hand.'
+            )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(source, target)
+        note = (
+            f'# moved from {shown_source} at turn {session.turn or "unknown"}: '
+            f'session renamed to {session.title!r}'
+        )
+        lines = target.read_text(encoding='utf-8').splitlines(keepends=True)
+        at = next(
+            (i for i, line in enumerate(lines) if not line.startswith('#')), len(lines)
+        )
+        lines.insert(at, f'{note}\n')
+        _write(target, ''.join(lines))
+    return f'moved the record from {shown_source} to {shown_target}'
 
 
 def load(path: Path) -> Record:

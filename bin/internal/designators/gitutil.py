@@ -39,6 +39,11 @@ def is_ignored(path: Path, root: Path) -> bool:
     return git(root, 'check-ignore', '-q', str(path)).returncode == 0
 
 
+def is_tracked(path: Path, root: Path) -> bool:
+    """Whether ``path`` is in git's index, so that deleting it changes the tree."""
+    return git(root, 'ls-files', '--error-unmatch', '--', str(path)).returncode == 0
+
+
 def cite(rev: str, cwd: Path) -> str:
     """A commit citation, ``<sha7> @<author date>``, read from git.
 

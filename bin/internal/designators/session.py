@@ -23,6 +23,9 @@ from . import RefusedError
 from .gitutil import branch, toplevel
 
 SESSIONS_DIR = Path.home() / '.claude' / 'sessions'
+# A DISCARD session's record lives here, under docs/designators/, which the global
+# excludes file (rc/gitignore) ignores.
+DISCARD_SUBDIR = 'discard'
 TURN_ID = re.compile(r'\d+\.\d{8}T\d{6}')
 _SESSION_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
 _INPUT = re.compile(r'^## Input (\S+)', re.MULTILINE)
@@ -41,7 +44,19 @@ class Session:
 
     @property
     def record_path(self) -> Path:
-        return self.root / 'docs' / 'designators' / f'{self.session_id}.tsv'
+        """``docs/designators/<id>.tsv``, under ``discard/`` for a DISCARD session."""
+        return self._record_in(discard=self.is_discard)
+
+    @property
+    def other_record_path(self) -> Path:
+        """Where the record was kept before a rename flipped DISCARD status."""
+        return self._record_in(discard=not self.is_discard)
+
+    def _record_in(self, discard: bool) -> Path:
+        directory = self.root / 'docs' / 'designators'
+        if discard:
+            directory /= DISCARD_SUBDIR
+        return directory / f'{self.session_id}.tsv'
 
     @property
     def is_discard(self) -> bool:

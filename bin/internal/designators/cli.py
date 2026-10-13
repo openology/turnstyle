@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import DecisionNeededError, RefusedError
 from .gitutil import cite, is_ignored
-from .record import ITEM_KINDS, Record, load, open_record
+from .record import ITEM_KINDS, Record, load, open_record, relocate
 from .report import render, tier
 from .session import Session, discover
 
@@ -32,9 +32,10 @@ FAILURE_DIR = Path.home() / '.claude' / 'desig-failures'
 
 DESCRIPTION = """\
 Mechanical designator bookkeeping for an agent session.  Writes the session
-record docs/designators/<session-id>.tsv and prints the end-of-response report
-from it.  The session comes from $CLAUDE_CODE_SESSION_ID and the turn from the
-session's user-inputs log, so neither is ever typed by hand.
+record docs/designators/<session-id>.tsv (docs/designators/discard/ for a
+DISCARD session) and prints the end-of-response report from it.  The session
+comes from $CLAUDE_CODE_SESSION_ID and the turn from the session's user-inputs
+log, so neither is ever typed by hand.
 
 Design, interpretation rules and maintenance: docs/tool-spec-for-desig.md in ~/stuff.
 """
@@ -51,7 +52,12 @@ All lines are checked and applied together; if any fails, nothing is written.
 
 
 def _session(args: argparse.Namespace) -> Session:
-    return discover(args.session, args.turn, args.root)
+    """The session, with its record moved first if a rename flipped DISCARD."""
+    session = discover(args.session, args.turn, args.root)
+    moved = relocate(session)
+    if moved:
+        print(f'desig: {moved}', file=sys.stderr)
+    return session
 
 
 def _change(args: argparse.Namespace, body: Callable[[Record, str], list[str]]) -> int:

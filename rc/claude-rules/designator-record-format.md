@@ -2,6 +2,8 @@
 paths:
   - "docs/designators/*.tsv"
   - "**/docs/designators/*.tsv"
+  - "docs/designators/discard/*.tsv"
+  - "**/docs/designators/discard/*.tsv"
   - "open-questions-claude.tmp"
   - "**/open-questions-claude.tmp"
 ---
