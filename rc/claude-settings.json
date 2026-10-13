@@ -1,5 +1,6 @@
 {
   "agentPushNotifEnabled": true,
+  "autoMemoryEnabled": false,
   "autoMode": {
     "allow": [
       "$defaults",
