@@ -35,6 +35,7 @@
   },
   "cleanupPeriodDays": 365,
   "enabledPlugins": {
+    "cc-plugin-you-should-know@builtin": true,
     "pyright-lsp@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true
   },
