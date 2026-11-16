@@ -18,8 +18,9 @@ it and does not intend to resume it.  ``--complete`` records the mark and
 session this command is running inside, so ``claude-sessions.py --complete``
 typed at a session's own prompt marks that session.  The mark is machine-local
 state under the Claude directory, it never touches the transcript, and it is
-reported in every output mode.  Completed sessions are still listed by default;
-``--hide-completed`` and ``--only-completed`` filter on the mark.
+reported in every output mode.  Completed sessions are omitted by default;
+``--show-completed`` lists them alongside the rest, and ``--only-completed``
+lists them alone.  ``--hide-completed`` names the default explicitly.
 """
 
 import argparse
@@ -729,9 +730,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     completion = parser.add_mutually_exclusive_group()
     completion.add_argument(
+        '--show-completed',
+        action='store_true',
+        help='also list sessions that are marked completed',
+    )
+    completion.add_argument(
         '--hide-completed',
         action='store_true',
-        help='omit sessions that are marked completed',
+        help='omit sessions that are marked completed (the default)',
     )
     completion.add_argument(
         '--only-completed',
@@ -778,10 +784,10 @@ def main(argv: list[str] | None = None) -> int:
     failures = apply_marks(args.root, args, now)
 
     sessions = collect_sessions(args.root, since)
-    if args.hide_completed:
-        sessions = [s for s in sessions if s.completed is None]
-    elif args.only_completed:
+    if args.only_completed:
         sessions = [s for s in sessions if s.completed is not None]
+    elif not args.show_completed:
+        sessions = [s for s in sessions if s.completed is None]
     if args.json:
         print(as_json(sessions, now))
         return 1 if failures else 0
