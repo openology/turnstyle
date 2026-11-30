@@ -412,6 +412,14 @@ class Transactions(unittest.TestCase):
                     record.close(['Z9'], 'ack', T1)
             self.assertEqual(session.record_path.read_text(), before)
 
+    def test_the_lock_sits_beside_the_record(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            session = make_session(Path(tmp))
+            with open_record(session, write=True) as record:
+                record.add_item('N', 'kept', T1)
+            lock = session.record_path.with_name(f'.{session.record_path.name}.lock')
+            self.assertTrue(lock.is_file())
+
     def test_a_damaged_record_is_never_written(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             session = make_session(Path(tmp))

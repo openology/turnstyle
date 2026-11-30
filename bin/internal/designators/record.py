@@ -24,11 +24,9 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import fcntl
-import hashlib
 import os
 import re
 import shutil
-import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -670,14 +668,20 @@ def preamble(session: Session) -> list[str]:
     return lines
 
 
+def lock_path(path: Path) -> Path:
+    """The lock file for the record at ``path``: ``.<name>.lock`` beside it."""
+    return path.with_name(f'.{path.name}.lock')
+
+
 @contextlib.contextmanager
 def _locked(path: Path) -> Iterator[None]:
-    """Serializes desig calls on one record, across sessions on this machine."""
-    base = os.environ.get('XDG_RUNTIME_DIR') or tempfile.gettempdir()
-    lock_dir = Path(base) / f'desig-{os.getuid()}'
-    lock_dir.mkdir(mode=0o700, exist_ok=True)
-    digest = hashlib.sha1(str(path.resolve()).encode()).hexdigest()[:16]
-    with open(lock_dir / f'{digest}.lock', 'w') as fh:
+    """Serializes desig calls on one record, across sessions on this machine.
+
+    The lock sits beside the record, so anything allowed to write the record,
+    a sandboxed session included, can take it.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path(path), 'w') as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
         yield
 
