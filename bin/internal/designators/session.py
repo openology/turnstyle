@@ -19,7 +19,7 @@ import os
 import re
 from pathlib import Path
 
-from . import RefusedError
+from . import RefusedError, inputs
 from .gitutil import branch, toplevel
 
 SESSIONS_DIR = Path.home() / '.claude' / 'sessions'
@@ -41,6 +41,11 @@ class Session:
     title: str | None
     turn: str | None
     branch: str
+    sync_error: str | None = None
+    """Why the log could not be brought up to date from the transcript, if so."""
+    explicit_turn: bool = False
+    appended: int = 0
+    """How many log entries this call added from the transcript."""
 
     @property
     def record_path(self) -> Path:
@@ -64,11 +69,16 @@ class Session:
         return self.log_path is not None and 'DISCARD' in self.log_path.name
 
     def require_turn(self) -> str:
+        if self.sync_error and not self.explicit_turn:
+            raise RefusedError(
+                f"{self.sync_error}  Without it the log's newest turn may be "
+                'stale, so it is not used.'
+            )
         if self.turn is None:
             raise RefusedError(
                 'The current turn id is unknown: the session log has no stamped '
-                '"## Input <turn>" heading as its newest entry.  Pass --turn with '
-                'the id from the latest "System Info: Turn" line.'
+                '"## Input <turn>" heading as its newest entry.  Run "desig input" '
+                'to record the prompts, or pass --turn.'
             )
         return self.turn
 
@@ -80,8 +90,20 @@ class Session:
             return str(path)
 
 
-def discover(session_id: str | None, turn: str | None, root: Path | None) -> Session:
-    """Builds the Session for this call from flags, environment and the log."""
+def discover(
+    session_id: str | None,
+    turn: str | None,
+    root: Path | None,
+    write_log: bool = True,
+) -> Session:
+    """Builds the Session for this call from flags, environment and the log.
+
+    Unless ``write_log`` is false the log is first brought up to date from Claude
+    Code's transcript (``inputs.sync``), so the newest turn is the prompt being
+    answered.  A transcript that cannot be read is recorded in ``sync_error``
+    rather than raised, so that read-only commands still work; ``require_turn``
+    refuses to use the log's turn then, unless ``--turn`` was given.
+    """
     sid = _resolve_id(session_id or os.environ.get('CLAUDE_CODE_SESSION_ID'))
     log = _log_path(sid)
     if root is None:
@@ -90,9 +112,25 @@ def discover(session_id: str | None, turn: str | None, root: Path | None) -> Ses
         raise RefusedError('Not inside a git worktree; pass --root.')
     if turn is not None and not TURN_ID.fullmatch(turn):
         raise RefusedError(f'--turn {turn!r} is not a <turn>.<stamp> id.')
-    if turn is None and log is not None:
-        turn = _latest_turn(log)
-    return Session(sid, root, log, _title(log), turn, branch(root))
+    given = turn is not None
+    sync_error = None
+    newest = _latest_turn(log) if log is not None else None
+    appended = 0
+    try:
+        result = inputs.sync(sid, root, log, write=write_log)
+        log, newest, appended = result.log, result.turn, result.appended
+    except RefusedError as err:
+        sync_error = str(err)
+    if turn is not None and newest is not None and turn != newest:
+        raise RefusedError(
+            f'--turn {turn} is not the current turn {newest}; the log has '
+            'later input than that.'
+        )
+    if turn is None:
+        turn = newest
+    return Session(
+        sid, root, log, _title(log), turn, branch(root), sync_error, given, appended
+    )
 
 
 def _resolve_id(value: str | None) -> str:

@@ -9,6 +9,7 @@ from docs/tool-spec-for-desig.md, so that a failure names the rule it breaks.  R
 from __future__ import annotations
 
 import contextlib
+import datetime
 import io
 import json
 import re
@@ -23,6 +24,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'bin' / 'internal'))
 
 from designators import DecisionNeededError, RefusedError, cli  # noqa: E402
+from designators import inputs as inputs_mod  # noqa: E402
 from designators import session as session_mod  # noqa: E402
 from designators.designator import (  # noqa: E402
     next_series,
@@ -456,13 +458,48 @@ class CommandLine(unittest.TestCase):
         sessions = root / 'sessions'
         sessions.mkdir()
         (sessions / SID).write_text(str(self.log))
-        self.saved = session_mod.SESSIONS_DIR
+        self.saved = session_mod.SESSIONS_DIR, inputs_mod.PROJECTS_DIR
         session_mod.SESSIONS_DIR = sessions
+        inputs_mod.PROJECTS_DIR = root / 'projects'
+        self.transcript = root / 'projects' / '-p' / f'{SID}.jsonl'
+        self.transcript.parent.mkdir(parents=True)
+        self.write_transcript(
+            ('20260101T000000', 'p1', 'hello'), ('20260102T000000', 'p2', 'again')
+        )
         self.record = root / 'docs' / 'designators' / f'{SID}.tsv'
 
     def tearDown(self) -> None:
-        session_mod.SESSIONS_DIR = self.saved
+        session_mod.SESSIONS_DIR, inputs_mod.PROJECTS_DIR = self.saved
         self.tmp.cleanup()
+
+    def write_transcript(self, *prompts: tuple[str, str, str], extra: str = '') -> None:
+        """A transcript with one typed prompt per (local stamp, promptId, text)."""
+        lines = []
+        for stamp, pid, text in prompts:
+            local = datetime.datetime.strptime(stamp, '%Y%m%dT%H%M%S').astimezone()
+            utc = (
+                local.astimezone(datetime.timezone.utc)
+                .isoformat()
+                .replace('+00:00', 'Z')
+            )
+            lines.append(
+                json.dumps(
+                    {
+                        'type': 'user',
+                        'timestamp': utc,
+                        'promptId': pid,
+                        'message': {'content': text},
+                    }
+                )
+            )
+            result = {
+                'type': 'user',
+                'timestamp': utc,
+                'promptId': pid,
+                'message': {'content': [{'type': 'tool_result'}]},
+            }
+            lines.append(json.dumps(result))
+        self.transcript.write_text('\n'.join(lines) + '\n' + extra, encoding='utf-8')
 
     def run_cli(self, *argv: str, stdin: str = '') -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
@@ -494,6 +531,107 @@ class CommandLine(unittest.TestCase):
         code, out, _ = self.run_cli('status')
         self.assertEqual(code, 0)
         self.assertIn(f'turn     {T2}', out)
+
+    def test_a_new_prompt_in_the_transcript_becomes_the_next_turn(self) -> None:
+        self.write_transcript(
+            ('20260101T000000', 'p1', 'hello'),
+            ('20260102T000000', 'p2', 'again'),
+            ('20260103T010203', 'p3', 'third'),
+        )
+        code, out, _ = self.run_cli('input')
+        self.assertEqual((code, out), (0, '3.20260103T010203\n'))
+        self.assertIn(
+            '## Input 3.20260103T010203 (test)\nthird\n', self.log.read_text()
+        )
+        before = self.log.read_text()
+        self.assertEqual(self.run_cli('input')[1], '3.20260103T010203\n')
+        self.assertEqual(self.log.read_text(), before)
+
+    def test_any_call_records_a_skipped_input_first(self) -> None:
+        self.write_transcript(
+            ('20260102T000000', 'p2', 'again'), ('20260104T000000', 'p4', 'later')
+        )
+        self.assertEqual(self.run_cli('note', 'x')[:2], (0, 'A1\n'))
+        self.assertIn(
+            'A1\tN\tLIVE\t3.20260104T000000\t--\tx\n', self.record.read_text()
+        )
+
+    def test_entries_sharing_a_prompt_id_are_one_turn(self) -> None:
+        extra = json.dumps(
+            {
+                'type': 'user',
+                'timestamp': '2099-01-01T00:00:05Z',
+                'promptId': 'p9',
+                'message': {'content': '<bash-stdout>out</bash-stdout>'},
+            }
+        )
+        stamp = inputs_mod.local_stamp('2099-01-01T00:00:00Z')
+        self.write_transcript(('20260102T000000', 'p2', 'again'), extra='')
+        first = json.dumps(
+            {
+                'type': 'user',
+                'timestamp': '2099-01-01T00:00:00Z',
+                'promptId': 'p9',
+                'message': {'content': '<bash-input>ls</bash-input>'},
+            }
+        )
+        meta = json.dumps(
+            {
+                'type': 'user',
+                'isMeta': True,
+                'timestamp': '2099-02-01T00:00:00Z',
+                'promptId': 'pm',
+                'message': {'content': 'injected'},
+            }
+        )
+        with self.transcript.open('a') as fh:
+            fh.write(first + '\n' + extra + '\n' + meta + '\n')
+        self.assertEqual(self.run_cli('turn')[1], f'3.{stamp}\n')
+        self.run_cli('input')
+        self.assertIn(
+            '<bash-input>ls</bash-input>\n<bash-stdout>out</bash-stdout>\n',
+            self.log.read_text(),
+        )
+        self.assertNotIn('injected', self.log.read_text())
+
+    def test_turn_query_writes_nothing(self) -> None:
+        self.write_transcript(
+            ('20260102T000000', 'p2', 'again'), ('20260103T010203', 'p3', 'third')
+        )
+        before = self.log.read_text()
+        self.assertEqual(self.run_cli('turn')[1], '3.20260103T010203\n')
+        self.assertEqual(self.log.read_text(), before)
+
+    def test_an_unreadable_transcript_refuses_unless_turn_is_given(self) -> None:
+        self.transcript.unlink()
+        code, _, err = self.run_cli('note', 'x')
+        self.assertEqual(code, 1)
+        self.assertIn('Cannot read the user inputs', err)
+        self.assertFalse(self.record.exists())
+        self.assertEqual(self.run_cli('--turn', T2, 'note', 'x')[:2], (0, 'A1\n'))
+
+    def test_a_stale_turn_is_refused(self) -> None:
+        code, _, err = self.run_cli('--turn', T1, 'note', 'x')
+        self.assertEqual(code, 1)
+        self.assertIn('not the current turn', err)
+
+    def test_a_transcribed_prompt_gets_the_next_number(self) -> None:
+        self.transcript.unlink()
+        code, out, _ = self.run_cli('input', '--text', '-', stdin='typed by agent\n')
+        self.assertEqual(code, 0)
+        self.assertRegex(out, r'^3\.\d{8}T\d{6}\n$')
+        self.assertIn('(agent-transcribed)\ntyped by agent', self.log.read_text())
+        self.assertEqual(self.run_cli('--turn', out.strip(), 'note', 'x')[0], 0)
+
+    def test_a_missing_log_is_created_from_the_transcript(self) -> None:
+        self.log.unlink()
+        code, out, _ = self.run_cli('--root', self.tmp.name, 'input')
+        self.assertEqual((code, out), (0, '2.20260102T000000\n'))
+        made = list((Path(self.tmp.name) / 'docs' / 'user_inputs').glob(f'*__{SID}.md'))
+        self.assertEqual(len(made), 1)
+        self.assertTrue(
+            made[0].read_text().startswith('# {"title": "session 11111111"')
+        )
 
     def test_a_note_creates_the_record_with_its_preamble(self) -> None:
         self.assertEqual(self.run_cli('note', 'hello')[:2], (0, 'A1\n'))
@@ -560,6 +698,14 @@ class CommandLine(unittest.TestCase):
         self.run_cli('note', 'kept')
         self.rename_log('renamed')
         code, _, err = self.run_cli('report')
+        self.assertEqual(code, 0)
+        self.assertNotIn('moved', err)
+        self.assertTrue(self.record.is_file())
+
+    def test_turn_does_not_move_the_record(self) -> None:
+        self.run_cli('note', 'kept')
+        self.rename_log('DISCARD.x')
+        code, _, err = self.run_cli('turn')
         self.assertEqual(code, 0)
         self.assertNotIn('moved', err)
         self.assertTrue(self.record.is_file())

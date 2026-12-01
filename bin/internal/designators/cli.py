@@ -18,7 +18,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from . import DecisionNeededError, RefusedError
+from . import DecisionNeededError, RefusedError, inputs
 from .gitutil import cite, is_ignored
 from .record import ITEM_KINDS, Record, load, open_record, relocate
 from .report import render, tier
@@ -35,9 +35,19 @@ Mechanical designator bookkeeping for an agent session.  Writes the session
 record docs/designators/<session-id>.tsv (docs/designators/discard/ for a
 DISCARD session) and prints the end-of-response report from it.  The session
 comes from $CLAUDE_CODE_SESSION_ID and the turn from the session's user-inputs
-log, so neither is ever typed by hand.
+log, which desig keeps from Claude Code's transcript, so neither is ever typed
+by hand.
 
 Design, interpretation rules and maintenance: docs/tool-spec-for-desig.md in ~/stuff.
+"""
+
+INPUT_HELP = """\
+Claude hooks are not available here, so desig copies the session's user inputs
+from Claude Code's transcript into docs/user_inputs/ itself.  Every desig call
+does this first; "desig input" does only this and prints the turn id, so run it
+first in each response.  "desig turn" prints the turn id without writing.
+If the transcript cannot be read, write calls refuse; record the prompt with
+"desig input --text -" and pass the turn it prints as --turn.
 """
 
 APPLY_HELP = """\
@@ -51,12 +61,16 @@ All lines are checked and applied together; if any fails, nothing is written.
 """
 
 
-def _session(args: argparse.Namespace) -> Session:
-    """The session, with its record moved first if a rename flipped DISCARD."""
-    session = discover(args.session, args.turn, args.root)
-    moved = relocate(session)
-    if moved:
-        print(f'desig: {moved}', file=sys.stderr)
+def _session(args: argparse.Namespace, write_log: bool = True) -> Session:
+    """The session, with its record moved first if a rename flipped DISCARD.
+
+    With ``write_log`` false nothing is written, so the record is not moved either.
+    """
+    session = discover(args.session, args.turn, args.root, write_log)
+    if write_log:
+        moved = relocate(session)
+        if moved:
+            print(f'desig: {moved}', file=sys.stderr)
     return session
 
 
@@ -164,11 +178,44 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_input(args: argparse.Namespace) -> int:
+    """Records the user inputs in the session log and prints the current turn."""
+    if args.text is None:
+        session = _session(args)
+        turn = session.require_turn()
+        if session.appended:
+            print(
+                f'desig: recorded {session.appended} new input(s) in '
+                f'{session.relative(session.log_path)}',
+                file=sys.stderr,
+            )
+        print(turn)
+        return 0
+    prompt = sys.stdin.read() if args.text == '-' else args.text
+    args.stdin_text = prompt
+    if not prompt.strip():
+        raise RefusedError('desig input --text: the prompt is empty.')
+    session = _session(args, write_log=False)
+    result = inputs.record_text(
+        session.session_id, session.root, session.log_path, prompt
+    )
+    print(result.turn)
+    return 0
+
+
+def cmd_turn(args: argparse.Namespace) -> int:
+    """Prints the current turn id and writes nothing."""
+    session = _session(args, write_log=False)
+    print(session.require_turn())
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     session = _session(args)
     path = session.record_path
     print(f'session  {session.session_id}  ({session.title or "unnamed"})')
-    print(f'turn     {session.turn or "unknown -- pass --turn"}')
+    print(f'turn     {session.turn or "unknown -- run desig input, or pass --turn"}')
+    print(f'inputs   {session.sync_error or "log is in step with the transcript"}')
     print(f'root     {session.root}  (branch {session.branch})')
     print(
         f'log      {session.relative(session.log_path) if session.log_path else "none"}'
@@ -416,6 +463,22 @@ def build_parser() -> argparse.ArgumentParser:
         '--warn', action='append', metavar='ID=TEXT', help='warning re-flagging an item'
     )
     p.set_defaults(handler=cmd_report)
+
+    p = sub.add_parser(
+        'input',
+        help='record user inputs in the session log; print the current turn',
+        description=INPUT_HELP,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument(
+        '--text',
+        help='record this prompt yourself (- reads standard input) when the '
+        'transcript cannot be read; then pass the printed turn as --turn',
+    )
+    p.set_defaults(handler=cmd_input)
+
+    p = sub.add_parser('turn', help='print the current turn id; writes nothing')
+    p.set_defaults(handler=cmd_turn)
 
     p = sub.add_parser('status', help='session, turn, live counts and tier')
     p.set_defaults(handler=cmd_status)
