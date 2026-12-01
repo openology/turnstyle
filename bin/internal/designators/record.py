@@ -674,13 +674,18 @@ def lock_path(path: Path) -> Path:
 
 
 @contextlib.contextmanager
-def _locked(path: Path) -> Iterator[None]:
+def _locked(path: Path, *, write: bool) -> Iterator[None]:
     """Serializes desig calls on one record, across sessions on this machine.
 
     The lock sits beside the record, so anything allowed to write the record,
-    a sandboxed session included, can take it.
+    a sandboxed session included, can take it.  A read of a record whose
+    directory does not exist yet takes no lock rather than creating the directory.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.parent.exists():
+        if not write:
+            yield
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
     with open(lock_path(path), 'w') as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
         yield
@@ -710,7 +715,7 @@ def open_record(session: Session, *, write: bool) -> Iterator[Record]:
     under the revision rules, not something to build on.
     """
     path = session.record_path
-    with _locked(path):
+    with _locked(path, write=write):
         if path.exists():
             record = Record(path, path.read_text(encoding='utf-8'))
         elif write:
@@ -740,7 +745,7 @@ def relocate(session: Session) -> str | None:
     if not source.exists():
         return None
     first, second = sorted((source, target), key=lambda p: str(p.absolute()))
-    with _locked(first), _locked(second):
+    with _locked(first, write=True), _locked(second, write=True):
         if not source.exists():
             return None
         shown_source, shown_target = session.relative(source), session.relative(target)

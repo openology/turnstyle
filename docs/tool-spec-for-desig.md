@@ -79,7 +79,7 @@ None.
 
 **Allocation.**  Series order is length, then alphabetical, skipping everything that contains `Q` and the two-letter `Z_` block.  A new series is the successor of the highest series in use (`designator.next_series`), so gaps are never refilled.  Sub-markers are letters at the first level (skipping `q`) and roman numerals at the second.  The rules show nothing deeper, so a third level raises `DecisionNeededError`.
 
-**Transactions.**  `open_record` takes an exclusive `flock` on `.<record name>.lock` beside the record, so any process allowed to write the record, a sandboxed session included, can take the lock, and two sessions sharing one record take the same one.  `rc/gitignore` ignores `docs/designators/.*.lock`.  It then reads, yields, and writes the record through a temporary file and `os.replace` only if the body returned normally.
+**Transactions.**  `open_record` takes an exclusive `flock` on `.<record name>.lock` beside the record, so any process allowed to write the record, a sandboxed session included, can take the lock, and two sessions sharing one record take the same one.  A read of a record whose directory does not exist yet takes no lock, rather than creating the directory to hold one.  `rc/gitignore` ignores `docs/designators/.*.lock`.  It then reads, yields, and writes the record through a temporary file and `os.replace` only if the body returned normally.
 
 **The report** (`report.py`).  Blocks come in the fixed order DECISIONS TAKEN, LIKELY RESOLVED, NOTICES, QUESTIONS, WARNINGS, and a block with nothing in it is omitted.  DECISIONS TAKEN holds the decisions born this turn.  The tiers follow *How much to report in chat*:
 - 8 or fewer live items: every item in full.

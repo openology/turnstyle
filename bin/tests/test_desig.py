@@ -12,6 +12,7 @@ import contextlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -419,6 +420,16 @@ class Transactions(unittest.TestCase):
                 record.add_item('N', 'kept', T1)
             lock = session.record_path.with_name(f'.{session.record_path.name}.lock')
             self.assertTrue(lock.is_file())
+
+    def test_a_read_creates_no_directory_for_its_lock(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            session = make_session(Path(tmp))
+            directory = session.record_path.parent
+            shutil.rmtree(directory, ignore_errors=True)
+            with self.assertRaises(RefusedError):
+                with open_record(session, write=False):
+                    pass
+            self.assertFalse(directory.exists())
 
     def test_a_damaged_record_is_never_written(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
