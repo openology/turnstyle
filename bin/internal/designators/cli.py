@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import DecisionNeededError, RefusedError, inputs
-from .gitutil import cite, is_ignored
+from .gitutil import cite, is_ignored, toplevel
 from .record import ITEM_KINDS, Record, load, open_record, relocate
 from .report import render, tier
 from .session import Session, discover
@@ -70,6 +70,7 @@ def _session(args: argparse.Namespace, write_log: bool = True) -> Session:
     With ``write_log`` false nothing is written, so the record is not moved either.
     """
     session = discover(args.session, args.turn, args.root, write_log)
+    args.found_session = session  # tells a failure where the record lives
     if write_log:
         moved = relocate(session)
         if moved:
@@ -528,13 +529,33 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def save_failure(
-    argv: list[str], code: int, error: str, stdin_text: str | None, session: str | None
-) -> Path:
-    """Appends a failed call to ~/.claude/desig-failures/<session>.log."""
-    sid = session or os.environ.get('CLAUDE_CODE_SESSION_ID') or 'unknown-session'
-    FAILURE_DIR.mkdir(parents=True, exist_ok=True)
-    path = FAILURE_DIR / f'{sid}.log'
+def failure_paths(args: argparse.Namespace | None, argv: list[str]) -> list[Path]:
+    """Where a failed call is logged: beside the record first, then FAILURE_DIR.
+
+    Beside the record is ``.<session-id>.failures.log``, which rc/gitignore
+    ignores; it is the copy a sandboxed session can always write.  When the call
+    failed before the session was found, the directory is docs/designators/ under
+    --root or the git root of the working directory, and with neither there is
+    only the FAILURE_DIR copy.
+    """
+    session = getattr(args, 'found_session', None)
+    if session is not None:
+        sid, directory = session.session_id, session.record_path.parent
+    else:
+        sid = getattr(args, 'session', None)
+        if args is None and '--session' in argv[:-1]:
+            sid = argv[argv.index('--session') + 1]
+        sid = sid or os.environ.get('CLAUDE_CODE_SESSION_ID') or 'unknown-session'
+        root = getattr(args, 'root', None) or toplevel(Path.cwd())
+        directory = root / 'docs' / 'designators' if root is not None else None
+    paths = [directory / f'.{sid}.failures.log'] if directory is not None else []
+    return [*paths, FAILURE_DIR / f'{sid}.log']
+
+
+def failure_entry(
+    argv: list[str], code: int, error: str, stdin_text: str | None
+) -> str:
+    """One failed call as the failure log records it."""
     lines = [
         f'== {datetime.now().isoformat(timespec="seconds")}  exit {code}  '
         f'cwd {Path.cwd()}',
@@ -543,23 +564,41 @@ def save_failure(
     if stdin_text:
         lines += ['stdin:', stdin_text.rstrip('\n')]
     lines += ['error:', error.rstrip('\n') or '(none printed)', '']
-    with path.open('a', encoding='utf-8') as fh:
-        fh.write('\n'.join(lines) + '\n')
-    return path
+    return '\n'.join(lines) + '\n'
+
+
+def _append(path: Path, text: str) -> OSError | None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('a', encoding='utf-8') as fh:
+            fh.write(text)
+    except OSError as err:
+        return err
+    return None
 
 
 def _report_failure(
     argv: list[str], code: int, error: str, args: argparse.Namespace | None
 ) -> None:
-    stdin_text = getattr(args, 'stdin_text', None)
-    session = getattr(args, 'session', None)
-    if args is None and '--session' in argv[:-1]:
-        session = argv[argv.index('--session') + 1]
-    try:
-        path = save_failure(argv, code, error, stdin_text, session)
-        where = f'The call is saved in {path}.'
-    except OSError as err:
-        where = f'The call could not be saved ({err}).'
+    """Logs a failed call to every failure log it can write, and says so.
+
+    The message names the first copy written; a later copy that cannot be
+    written is mentioned only when no earlier one was.
+    """
+    entry = failure_entry(argv, code, error, getattr(args, 'stdin_text', None))
+    saved, problems = None, []
+    for path in failure_paths(args, argv):
+        err = _append(path, entry)
+        if err is None:
+            saved = saved or path
+        elif saved is None:
+            problems.append(f'{path}: {err}')
+    if saved is not None:
+        where = f'The call is saved in {saved}.'
+        if problems:
+            where += f'  It could not be saved in {"; ".join(problems)}.'
+    else:
+        where = f'The call could not be saved ({"; ".join(problems)}).'
     print(
         f'desig: NOTHING WAS RECORDED by this call.  {where}  Fix it and run it '
         'again.  Any command chained after it with && did not run either.',

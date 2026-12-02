@@ -505,8 +505,12 @@ class CommandLine(unittest.TestCase):
             ('20260101T000000', 'p1', 'hello'), ('20260102T000000', 'p2', 'again')
         )
         self.record = root / 'docs' / 'designators' / f'{SID}.tsv'
+        self.failures = self.record.with_name(f'.{SID}.failures.log')
+        self.saved_failure_dir = cli.FAILURE_DIR
+        cli.FAILURE_DIR = root / 'failures'
 
     def tearDown(self) -> None:
+        cli.FAILURE_DIR = self.saved_failure_dir
         session_mod.SESSIONS_DIR, inputs_mod.PROJECTS_DIR = self.saved
         self.tmp.cleanup()
 
@@ -551,19 +555,54 @@ class CommandLine(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_a_failed_call_is_saved_and_says_nothing_was_recorded(self) -> None:
-        saved = cli.FAILURE_DIR
-        cli.FAILURE_DIR = Path(self.tmp.name) / 'failures'
-        try:
-            code, _, err = self.run_cli('list', 'new')
-            self.assertEqual(code, 2)
-            self.assertIn('NOTHING WAS RECORDED', err)
-            code, _, err = self.run_cli('apply', stdin='bogus line\n')
-            self.assertEqual(code, 2)
-            text = (cli.FAILURE_DIR / f'{SID[:8]}.log').read_text()
-            self.assertIn("argv: ['--session', '11111111', 'list', 'new']", text)
-            self.assertIn('bogus line', text)
-        finally:
-            cli.FAILURE_DIR = saved
+        code, _, err = self.run_cli('list', 'new')
+        self.assertEqual(code, 2)
+        self.assertIn('NOTHING WAS RECORDED', err)
+        code, _, err = self.run_cli('apply', stdin='bogus line\n')
+        self.assertEqual(code, 2)
+        text = (cli.FAILURE_DIR / f'{SID[:8]}.log').read_text()
+        self.assertIn("argv: ['--session', '11111111', 'list', 'new']", text)
+        self.assertIn('bogus line', text)
+
+    def test_a_failure_is_saved_beside_the_record_first(self) -> None:
+        code, _, err = self.run_cli('ack', 'Z9')
+        self.assertEqual(code, 3)
+        self.assertIn(f'saved in {self.failures}', err)
+        self.assertIn("'ack', 'Z9'", self.failures.read_text())
+        self.assertIn("'ack', 'Z9'", (cli.FAILURE_DIR / f'{SID}.log').read_text())
+
+    def test_an_unwritable_home_still_logs_beside_the_record(self) -> None:
+        cli.FAILURE_DIR = Path(self.tmp.name) / 'blocked' / 'failures'
+        (Path(self.tmp.name) / 'blocked').write_text('a file, not a directory')
+        code, _, err = self.run_cli('ack', 'Z9')
+        self.assertEqual(code, 3)
+        self.assertIn(f'saved in {self.failures}', err)
+        self.assertNotIn('could not', err)
+
+    def test_an_unwritable_record_directory_falls_back_to_home(self) -> None:
+        self.failures.parent.mkdir(parents=True, exist_ok=True)
+        self.failures.mkdir()  # a directory where the log should be
+        code, _, err = self.run_cli('ack', 'Z9')
+        self.assertEqual(code, 3)
+        self.assertIn(f'saved in {cli.FAILURE_DIR / f"{SID}.log"}', err)
+        self.assertIn(f'could not be saved in {self.failures}', err)
+
+    def test_when_nothing_is_writable_the_error_still_shows(self) -> None:
+        self.failures.parent.mkdir(parents=True, exist_ok=True)
+        self.failures.mkdir()
+        cli.FAILURE_DIR = Path(self.tmp.name) / 'blocked' / 'failures'
+        (Path(self.tmp.name) / 'blocked').write_text('a file, not a directory')
+        code, _, err = self.run_cli('ack', 'Z9')
+        self.assertEqual(code, 3)
+        self.assertIn('Z9', err)
+        self.assertIn('could not be saved', err)
+
+    def test_a_discard_sessions_failures_stay_under_discard(self) -> None:
+        self.rename_log('DISCARD.x')
+        self.assertEqual(self.run_cli('ack', 'Z9')[0], 3)
+        discard = self.record.parent / 'discard' / self.failures.name
+        self.assertTrue(discard.is_file())
+        self.assertFalse(self.failures.exists())
 
     def test_the_turn_comes_from_the_log(self) -> None:
         code, out, _ = self.run_cli('status')
