@@ -55,6 +55,7 @@ If the transcript cannot be read, write calls refuse; record the prompt with
 APPLY_HELP = """\
 One operation per line; blank lines and lines starting with # are skipped:
   note <text>           ask <text>            decide <text>
+  note|ask --as <label> <text>   (an item already aired; only when the user asks)
   coin <label> <text>
   sub <id> <text>       extend <id> <text>    answer <id> <text>
   ack|retire|close|dismiss <id or range> ...
@@ -91,6 +92,11 @@ def _closed(outcomes: list) -> list[str]:
 
 
 def cmd_item(args: argparse.Namespace) -> int:
+    past = getattr(args, 'past_label', None)
+    if past is not None:
+        return _change(
+            args, lambda r, t: [r.add_past(args.kind, past, args.text).label]
+        )
     return _change(args, lambda r, t: [r.add_item(args.kind, args.text, t).label])
 
 
@@ -290,6 +296,9 @@ def _apply_line(record: Record, turn: str, verb: str, rest: str) -> str:
     first, _, tail = rest.partition(' ')
     if verb in ('note', 'ask', 'decide'):
         kind = {'note': 'N', 'ask': 'Q', 'decide': 'D'}[verb]
+        if first == '--as' and verb != 'decide':
+            label, _, text = tail.partition(' ')
+            return record.add_past(kind, label, text).label
         return record.add_item(kind, rest, turn).label
     if verb == 'coin':
         return record.coin(first, tail, turn).label
@@ -338,7 +347,10 @@ def cmd_apply(args: argparse.Namespace) -> int:
             continue
         verb, _, rest = line.partition(' ')
         rest = rest.strip()
-        if verb not in APPLY_VERBS or len(rest.split(' ', 1)) < APPLY_VERBS[verb]:
+        needed = APPLY_VERBS.get(verb, 0)
+        if verb in ('note', 'ask') and rest.startswith('--as '):
+            needed = 3  # --as <label> <text>
+        if verb not in APPLY_VERBS or len(rest.split(' ', needed - 1)) < needed:
             print(f'desig apply: line {number}: cannot parse {line!r}', file=sys.stderr)
             print(APPLY_HELP, file=sys.stderr)
             return EXIT_USAGE
@@ -376,6 +388,16 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         p = sub.add_parser(name, help=f'record {what}; prints its designator (M1)')
         p.add_argument('text')
+        if kind != 'D':
+            p.add_argument(
+                '--as',
+                dest='past_label',
+                metavar='LABEL',
+                help=(
+                    'record an item already aired under LABEL, with no turn '
+                    '(born --); only when the user asks for it'
+                ),
+            )
         p.set_defaults(handler=cmd_item, kind=kind)
 
     p = sub.add_parser(

@@ -90,7 +90,7 @@ The turn id is the newest `## Input <turn>` heading in the log after that sync, 
 - 9 or 10: one line each, with a line naming the record.
 - 11 or more: the same, plus the heading marker and a LIKELY RESOLVED section immediately before NOTICES, filled from `--likely`, or "None judged resolved.".
 
-Items are ordered by the born turn of their top-level item, then by designator.
+Items are ordered by the born turn of their top-level item, then by designator; an item born `--` comes after every item with a turn.
 
 **Exit status.**  0 done; 1 refused, nothing changed (`RefusedError`); 2 usage error; 3 the user must decide, nothing changed (`DecisionNeededError`).
 
@@ -101,6 +101,7 @@ Items are ordered by the born turn of their top-level item, then by designator.
 A new record opens with comment lines: session id, session name, log path, worktree and branch, and a line naming the kinds.  Then comes the header row `designator kind state born closed summary`, tab-separated.
 
 - **Kinds.**  `N` notice, `Q` question, `D` decision taken, `L` chat-list letter.
+- **Born.**  The turn an item was first aired, or `--` for an item recorded with `--as`, whose turn is not known.  A `--` row never counts as a turn's list under M1, though its series still counts as used.
 - **States.**  A notice or question is `LIVE`, or ended as `ACKED`, `RETIRED`, `CLOSED`, `ANSWERED` or `DISMISSED`, with the turn it ended in `closed`.  `D` and `L` rows have `--` in both columns.
 - **Summaries.**  Real line breaks and tabs are written as `\n` and `\t`.  Annotations are appended, never substituted:
   - `ORIGINAL <turn>: …  EXT <turn>: …` for an extension;
@@ -116,6 +117,7 @@ Reading is more lenient than writing, because older records are historical artif
 `desig --help` and `desig <command> --help` are the full reference.
 
 - `note`, `ask`, `decide "<text>"` record a new notice, question or decision and print its designator (M1).
+- `note --as <label> "<text>"` and `ask --as <label> "<text>"` record a live item that was already aired under `<label>` but never recorded, for instance because `desig` failed that turn.  No attempt is made to say which turn aired it: its `born` column is `--`.  It refuses a label already in the record, a bare series, a label in the `ZA`–`ZZ` block or containing `Q` (those go through `coin`), and a sub-label whose parent is missing or of the other kind.  Ending one uses the ordinary commands at the current turn.  The agent uses `--as` only when the user asks for it in that turn.  `decide` takes no `--as`, since a decision is never tracked.  In `apply`: `note --as <label> <text>`.
 - `sub <id> "<text>"`, `extend <id> "<text>"`, `revise <id> "<text>" [--dropped … --authority …]` change live items.
 - `ack`, `retire`, `close`, `dismiss <ids or ranges> [--why …]`, and `answer <id> "<text>"`, end items.  `ack` on a question is a read-receipt and changes nothing.  A range such as `KK1-KK7` covers the live top-level items in it.
 - `coin <label> "<text>" [--fka <old>] [--outside-block]` records a designator the user coined as a live notice under their label, born this turn.  It refuses a label already in the record, a sub-label, and a label in the agent's own series unless `--outside-block` says the user wrote it; `--fka` carries an old label the user gave, written `ZA6 (FKA ZA5)`.  With `--outside-block` it also writes an `L` row headed `Coined by the user` for that series, the first time the series appears.  In `apply`, `coin <label> <text>` takes no flags.

@@ -259,6 +259,44 @@ class UserCoinedLabels(unittest.TestCase):
             record.coin('ZA8.a', 'a sub-label', T2)
 
 
+class PastItems(unittest.TestCase):
+    """An item aired earlier is recorded under its label with no turn (born --)."""
+
+    def test_a_past_item_has_no_turn_and_never_joins_a_turns_list(self) -> None:
+        record = make_record()
+        row = record.add_past('Q', 'c1', 'asked earlier')
+        self.assertEqual(
+            (row.label, row.kind, row.state, row.born, row.closed),
+            ('C1', 'Q', 'LIVE', '--', '--'),
+        )
+        self.assertEqual(record.add_past('Q', 'C2', 'also earlier').label, 'C2')
+        self.assertEqual(record.add_item('Q', 'asked now', T2).label, 'D1')
+        self.assertEqual(record.problems, [])
+
+    def test_a_past_sub_item_needs_its_parent_of_the_same_kind(self) -> None:
+        record = make_record(f'B1\tN\tLIVE\t{T1}\t--\tparent\n')
+        self.assertEqual(record.add_past('N', 'B1.a', 'sub').label, 'B1.a')
+        with self.assertRaises(RefusedError):
+            record.add_past('N', 'D1.a', 'no parent')
+        with self.assertRaises(RefusedError):
+            record.add_past('Q', 'B1.b', 'parent is a notice')
+
+    def test_refusals(self) -> None:
+        record = make_record(f'B1\tN\tLIVE\t{T1}\t--\tthere\n')
+        for label in ('B1', 'ZA1', 'AQ1', 'C', 'nonsense'):
+            with self.subTest(label=label), self.assertRaises(RefusedError):
+                record.add_past('N', label, 'x')
+
+    def test_the_report_lists_past_items_after_the_others(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            rows = f'D1\tN\tLIVE\t--\t--\tpast\nE1\tN\tLIVE\t{T1}\t--\tnow\n'
+            record = Record(
+                Path(tmp) / 'docs' / 'designators' / f'{SID}.tsv', f'{HEADER}\n{rows}'
+            )
+            text = render(record, make_session(Path(tmp), T2), [], [])
+        self.assertLess(text.index('E1. now'), text.index('D1. past'))
+
+
 class UserRedesignatedLabels(unittest.TestCase):
     """The user may re-designate their own label, FKA form included, into two."""
 
@@ -648,6 +686,16 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertIn('needs the user', err)
         self.assertEqual(self.record.read_text(), before)
+
+    def test_as_records_a_past_item(self) -> None:
+        self.assertEqual(self.run_cli('note', '--as', 'D1', 'aired')[:2], (0, 'D1\n'))
+        code, out, _ = self.run_cli('apply', stdin='ask --as C1 asked before\n')
+        self.assertEqual((code, out), (0, 'ask -> C1\n'))
+        text = self.record.read_text()
+        self.assertIn('D1\tN\tLIVE\t--\t--\taired\n', text)
+        self.assertIn('C1\tQ\tLIVE\t--\t--\tasked before\n', text)
+        self.assertEqual(self.run_cli('apply', stdin='note --as E1\n')[0], 2)
+        self.assertEqual(self.run_cli('decide', '--as', 'E1', 'x')[0], 2)
 
     def test_usage_and_refusal_codes(self) -> None:
         self.assertEqual(self.run_cli('apply', stdin='frobnicate x\n')[0], 2)

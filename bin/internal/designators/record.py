@@ -360,6 +360,39 @@ class Record:
             Row(self._allocate(kind, turn), kind, state, turn, '--', summary)
         )
 
+    def add_past(self, kind: str, label: str, text: str) -> Row:
+        """A live notice or question aired earlier under ``label``, with no turn.
+
+        Its born column is ``--``: no attempt is made to say which turn aired it.
+        So it never joins a turn's list under M1, while its series still counts
+        as used.  The agent records one only when the user asks for it.
+        """
+        designator = parse(label)
+        if designator is None or designator.number is None:
+            raise RefusedError(f'{label!r} is not an item designator.')
+        if not is_ours(designator.series):
+            raise RefusedError(
+                f'{designator} is in the ZA-ZZ block or contains Q; a label the '
+                'user coined is recorded with desig coin.'
+            )
+        clashes = [r for r in self.rows if designator in r.names()]
+        if clashes:
+            labels = ', '.join(r.label for r in clashes)
+            raise RefusedError(f'{designator} is already in the record: {labels}.')
+        if designator.depth:
+            parents = [r for r in self.rows if r.designator == designator.parent]
+            if not parents:
+                raise RefusedError(
+                    f'{designator} needs its parent {designator.parent} in the '
+                    'record first.'
+                )
+            if parents[0].kind != kind:
+                raise RefusedError(
+                    f'{designator.parent} is a {KIND_NAMES[parents[0].kind]}, so '
+                    f'{designator} cannot be a {KIND_NAMES[kind]}.'
+                )
+        return self._append(Row(designator, kind, 'LIVE', '--', '--', encode(text)))
+
     def coin(
         self,
         label: str,
