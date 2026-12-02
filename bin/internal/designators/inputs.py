@@ -1,12 +1,12 @@
-"""Records the session's user inputs without a UserPromptSubmit hook.
+"""Records the session's user inputs whether or not a UserPromptSubmit hook runs.
 
-Claude hooks are not available on every machine, so nothing injects ``System
-Info: Turn`` or writes the user-inputs log.  Claude Code's own transcript
-(``~/.claude/projects/*/<session-id>.jsonl``) already holds every user-side entry
-with its submission time, so ``sync`` copies the entries the log lacks into
-``docs/user_inputs/<date>__<title>__<session-id>.md`` in the format the removed
-hook (rc/claude-hooks/log_user_input.py, fe7e2a6^) wrote, and ``session.py`` reads
-the newest turn from it unchanged.
+Claude hooks are not available on every machine, and where they are not, nothing
+injects ``System Info: Turn`` or writes the user-inputs log.  Claude Code's own
+transcript (``~/.claude/projects/*/<session-id>.jsonl``) already holds every
+user-side entry with its submission time, so ``sync`` copies the entries the log
+lacks into ``docs/user_inputs/<date>__<title>__<session-id>.md`` in the format the
+prompt hook (rc/claude-hooks/log_user_input.py) writes where it runs, and
+``session.py`` reads the newest turn from it unchanged.
 
 What counts as a turn: every user-side transcript entry except tool results,
 harness-injected context (``isMeta``), compaction summaries and subagent traffic.

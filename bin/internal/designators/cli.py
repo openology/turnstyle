@@ -42,10 +42,12 @@ Design, interpretation rules and maintenance: docs/tool-spec-for-desig.md in ~/s
 """
 
 INPUT_HELP = """\
-Claude hooks are not available here, so desig copies the session's user inputs
-from Claude Code's transcript into docs/user_inputs/ itself.  Every desig call
-does this first; "desig input" does only this and prints the turn id, so run it
-first in each response.  "desig turn" prints the turn id without writing.
+Claude hooks are not available on every machine, so desig keeps the session's
+user-inputs log itself rather than relying on a prompt hook: it copies from
+Claude Code's transcript into docs/user_inputs/ only the inputs the log lacks,
+so where a hook has already written them nothing is duplicated.  Every desig
+call does this first; "desig input" does only this and prints the turn id, so
+run it first in each response.  "desig turn" prints the turn id without writing.
 If the transcript cannot be read, write calls refuse; record the prompt with
 "desig input --text -" and pass the turn it prints as --turn.
 """
