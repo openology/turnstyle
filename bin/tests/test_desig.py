@@ -25,7 +25,6 @@ sys.path.insert(0, str(REPO / 'bin' / 'internal'))
 
 from designators import DecisionNeededError, RefusedError, cli  # noqa: E402
 from designators import inputs as inputs_mod  # noqa: E402
-from designators import session as session_mod  # noqa: E402
 from designators.designator import (  # noqa: E402
     next_series,
     parse,
@@ -496,8 +495,8 @@ class CommandLine(unittest.TestCase):
         sessions = root / 'sessions'
         sessions.mkdir()
         (sessions / SID).write_text(str(self.log))
-        self.saved = session_mod.SESSIONS_DIR, inputs_mod.PROJECTS_DIR
-        session_mod.SESSIONS_DIR = sessions
+        self.saved = inputs_mod.SESSIONS_DIR, inputs_mod.PROJECTS_DIR
+        inputs_mod.SESSIONS_DIR = sessions
         inputs_mod.PROJECTS_DIR = root / 'projects'
         self.transcript = root / 'projects' / '-p' / f'{SID}.jsonl'
         self.transcript.parent.mkdir(parents=True)
@@ -511,7 +510,7 @@ class CommandLine(unittest.TestCase):
 
     def tearDown(self) -> None:
         cli.FAILURE_DIR = self.saved_failure_dir
-        session_mod.SESSIONS_DIR, inputs_mod.PROJECTS_DIR = self.saved
+        inputs_mod.SESSIONS_DIR, inputs_mod.PROJECTS_DIR = self.saved
         self.tmp.cleanup()
 
     def write_transcript(self, *prompts: tuple[str, str, str], extra: str = '') -> None:
@@ -744,16 +743,58 @@ class CommandLine(unittest.TestCase):
     def test_discard_sessions_list_no_paths(self) -> None:
         discard = self.log.with_name(f'2026-01-01__DISCARD.x__{SID}.md')
         self.log.rename(discard)
-        (session_mod.SESSIONS_DIR / SID).write_text(str(discard))
+        (inputs_mod.SESSIONS_DIR / SID).write_text(str(discard))
         code, out, err = self.run_cli('paths')
         self.assertEqual((code, out), (0, ''))
         self.assertIn('DISCARD', err)
+
+    def retitle_transcript(self, title: str) -> None:
+        """What /rename leaves in the transcript where no prompt hook runs."""
+        entry = json.dumps({'type': 'custom-title', 'customTitle': title})
+        with self.transcript.open('a') as fh:
+            fh.write(entry + '\n')
+
+    def test_a_rename_keeps_the_old_log(self) -> None:
+        before = self.log.read_text()
+        self.retitle_transcript('renamed')
+        self.assertEqual(self.run_cli('input')[0], 0)
+        renamed = self.log.with_name(f'2026-01-01__renamed__{SID}.md')
+        self.assertEqual(self.log.read_text(), before)
+        self.assertTrue(renamed.read_text().startswith('# {"title": "renamed"'))
+        self.assertEqual((inputs_mod.SESSIONS_DIR / SID).read_text(), str(renamed))
+
+    def test_a_stale_sessions_file_still_finds_the_renamed_log(self) -> None:
+        before = self.log.read_text()
+        self.retitle_transcript('renamed')
+        self.run_cli('input')
+        (inputs_mod.SESSIONS_DIR / SID).write_text(str(self.log))
+        later = json.dumps(
+            {
+                'type': 'user',
+                'timestamp': '2099-01-01T00:00:00Z',
+                'promptId': 'p9',
+                'message': {'content': 'after the rename'},
+            }
+        )
+        with self.transcript.open('a') as fh:
+            fh.write(later + '\n')
+        self.assertEqual(self.run_cli('input')[0], 0)
+        renamed = self.log.with_name(f'2026-01-01__renamed__{SID}.md')
+        self.assertIn('after the rename', renamed.read_text())
+        self.assertEqual(self.log.read_text(), before)
+
+    def test_two_different_logs_at_one_turn_are_refused(self) -> None:
+        other = self.log.with_name(f'2026-01-01__other__{SID}.md')
+        other.write_text(self.log.read_text().replace('again', 'changed'))
+        code, _, err = self.run_cli('status')
+        self.assertEqual(code, 1)
+        self.assertIn("Several logs could be this session's", err)
 
     def rename_log(self, title: str) -> None:
         """What the prompt hook does on /rename: a new log, recorded as current."""
         renamed = self.log.with_name(f'2026-01-01__{title}__{SID}.md')
         renamed.write_text(self.log.read_text())
-        (session_mod.SESSIONS_DIR / SID).write_text(str(renamed))
+        (inputs_mod.SESSIONS_DIR / SID).write_text(str(renamed))
         self.log = renamed
 
     def test_a_discard_session_keeps_its_record_under_discard(self) -> None:

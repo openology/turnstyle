@@ -36,6 +36,7 @@ from typing import Any
 from . import RefusedError
 
 PROJECTS_DIR = Path.home() / '.claude' / 'projects'
+SESSIONS_DIR = Path.home() / '.claude' / 'sessions'
 STAMP_FORMAT = '%Y%m%dT%H%M%S'
 _ENTRY = re.compile(r'^## Input (\d+)\.(\d{8}T\d{6})', re.MULTILINE)
 
@@ -203,16 +204,25 @@ def append(
     """Adds the entries ``entries_for(log_text)`` returns to the log.
 
     Creates the log (with its JSON header line) when it does not exist and, when a
-    ``title`` is given and differs from the log's, renames it to match, keeping its
-    date prefix.  ``title`` None neither renames nor names a new log.  With
-    ``write`` false nothing is touched and the result says what would be added.
+    ``title`` is given and differs from the log's, first renames it to match,
+    keeping its date prefix, and adds the entries to the renamed log.  ``title``
+    None neither renames nor names a new log.  With ``write`` false nothing is
+    touched and the result says what would be added.
     """
     created_title = title or f'session {session_id[:8]}'
     if log is None:
         stem = f'{datetime.now():%Y-%m-%d}__{slug(created_title)}__{session_id}.md'
         log = root / 'docs' / 'user_inputs' / stem
-    ctx = _locked(log) if write else contextlib.nullcontext()
-    with ctx:
+    with _locked(log) if write else contextlib.nullcontext():
+        text = log.read_text(encoding='utf-8') if log.exists() else ''
+        header = _header(text)
+        renamed = None
+        if write and header and title and title != header.get('title'):
+            renamed = _rename(log, text, header, title, session_id)
+    if renamed is not None:
+        # New entries go to the renamed log, under its title, as the hook does.
+        return append(session_id, root, renamed, entries_for, title, write)
+    with _locked(log) if write else contextlib.nullcontext():
         text = log.read_text(encoding='utf-8') if log.exists() else ''
         entries = entries_for(text)
         header = _header(text)
@@ -231,8 +241,6 @@ def append(
                 text += f'\n## Input {entry.turn} ({new_title}){suffix}\n{entry.body}\n'
             log.parent.mkdir(parents=True, exist_ok=True)
             log.write_text(text, encoding='utf-8')
-        if write and header and title and title != new_title:
-            log = _rename(log, text, header, title, session_id)
     turn = entries[-1].turn if entries else latest_turn(text)
     return SyncResult(log if log.exists() else None, turn, len(entries))
 
@@ -240,15 +248,21 @@ def append(
 def _rename(
     log: Path, text: str, header: dict[str, Any], title: str, session_id: str
 ) -> Path:
-    """Follows a /rename: new title in the header and filename, same date."""
+    """Follows a /rename: new title in the header and filename, same date.
+
+    The old log is left where it is, frozen, as the prompt hook leaves it, so a
+    copy already committed is not disturbed.  ``~/.claude/sessions/<id>`` is
+    pointed at the new log where it can be written; where it cannot, as in a
+    sandbox, ``session`` still finds the new log, whose turns are the newest.
+    """
     date = log.name.split('__', 1)[0]
     target = log.with_name(f'{date}__{slug(title)}__{session_id}.md')
     header = {**header, 'title': title}
     body = text.split('\n', 1)[1] if '\n' in text else ''
     new_text = '# ' + json.dumps(header) + '\n' + body
     target.write_text(new_text, encoding='utf-8')
-    if target != log:
-        log.unlink()
+    with contextlib.suppress(OSError):
+        (SESSIONS_DIR / session_id).write_text(str(target))
     return target
 
 

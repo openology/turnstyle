@@ -5,7 +5,8 @@ Nothing here is reconstructed.  The session id comes from ``--session`` or from
 turn id comes from ``--turn`` or from the newest ``## Input <turn>`` heading in
 the session's user-inputs log -- the same id the UserPromptSubmit hook
 (rc/claude-hooks/log_user_input.py) injects into context as ``System Info: Turn``.
-That hook records the log's current path in ``~/.claude/sessions/<session-id>``.
+That hook records the log's current path in ``~/.claude/sessions/<session-id>``,
+and ``inputs`` updates it on a /rename where it can.
 
 Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.  Read it
 before changing this file, and change it in the same commit.
@@ -22,7 +23,6 @@ from pathlib import Path
 from . import RefusedError, inputs
 from .gitutil import branch, toplevel
 
-SESSIONS_DIR = Path.home() / '.claude' / 'sessions'
 # A DISCARD session's record lives here, under docs/designators/, which the global
 # excludes file (rc/gitignore) ignores.
 DISCARD_SUBDIR = 'discard'
@@ -142,7 +142,7 @@ def _resolve_id(value: str | None) -> str:
         )
     if _SESSION_ID.fullmatch(value):
         return value
-    known = sorted(p.name for p in SESSIONS_DIR.glob(f'{value}*'))
+    known = sorted(p.name for p in inputs.SESSIONS_DIR.glob(f'{value}*'))
     if len(known) == 1:
         return known[0]
     detail = f'it matches {", ".join(known)}' if known else 'it matches none'
@@ -150,24 +150,44 @@ def _resolve_id(value: str | None) -> str:
 
 
 def _log_path(session_id: str) -> Path | None:
-    """The session's user-inputs log, as the prompt hook last recorded it."""
-    state = SESSIONS_DIR / session_id
+    """The session's user-inputs log: the newest of the copies it may have.
+
+    The candidates are the log ``~/.claude/sessions/<session-id>`` names, which
+    the prompt hook and ``inputs`` keep current, and every ``*__<id>.md`` beside it
+    or in the working directory's ``docs/user_inputs/``.  A /rename leaves the old
+    log behind, frozen, and the sessions file may be stale where it could not be
+    written, so the newest turn wins.  Copies tied on it whose entries are the same
+    are the same log, and the one written last is taken; otherwise it refuses.
+    """
+    found: dict[Path, None] = {}
+    dirs = []
+    state = inputs.SESSIONS_DIR / session_id
     if state.is_file():
         recorded = Path(state.read_text().strip())
         if recorded.is_file():
-            return recorded
+            found[recorded] = None
+            dirs.append(recorded.parent)
     top = toplevel(Path.cwd())
-    if top is None:
+    if top is not None:
+        dirs.append(top / 'docs' / 'user_inputs')
+    for directory in dirs:
+        for path in sorted(directory.glob(f'*__{session_id}.md')):
+            found[path] = None
+    if not found:
         return None
-    candidates = sorted((top / 'docs' / 'user_inputs').glob(f'*__{session_id}.md'))
-    if len(candidates) > 1:
-        # A /rename leaves the old log behind, frozen; the live one has the
-        # newest turn in it.
-        candidates.sort(key=lambda p: _turn_number(_latest_turn(p)))
-        if _latest_turn(candidates[-1]) == _latest_turn(candidates[-2]):
-            names = ', '.join(p.name for p in candidates)
-            raise RefusedError(f"Several logs could be this session's: {names}.")
-    return candidates[-1] if candidates else None
+    turns = {path: _turn_number(_latest_turn(path)) for path in found}
+    best = max(turns.values())
+    tied = [path for path in found if turns[path] == best]
+    if len({_entries(path) for path in tied}) > 1:
+        names = ', '.join(str(p) for p in tied)
+        raise RefusedError(f"Several logs could be this session's: {names}.")
+    return max(tied, key=lambda path: path.stat().st_mtime_ns)
+
+
+def _entries(log: Path) -> str:
+    """A log's text without its header line, which a /rename rewrites."""
+    text = log.read_text(encoding='utf-8')
+    return text.split('\n', 1)[1] if '\n' in text else ''
 
 
 def _root_of(log: Path | None) -> Path | None:
