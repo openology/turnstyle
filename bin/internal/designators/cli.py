@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import DecisionNeededError, RefusedError, inputs
 from .gitutil import cite, is_ignored, toplevel
-from .record import ITEM_KINDS, Record, load, open_record, relocate
+from .record import ITEM_KINDS, Record, follow, load, open_record, relocate
 from .report import render, tier
 from .session import Session, discover
 
@@ -34,22 +34,22 @@ DESCRIPTION = """\
 Mechanical designator bookkeeping for an agent session.  Writes the session
 record docs/designators/<session-id>.tsv (docs/designators/discard/ for a
 DISCARD session) and prints the end-of-response report from it.  The session
-comes from $CLAUDE_CODE_SESSION_ID and the turn from the session's user-inputs
-log, which desig keeps from Claude Code's transcript, so neither is ever typed
-by hand.
+comes from $CLAUDE_CODE_SESSION_ID.  The turn comes from the session's
+user-inputs log, which desig alone keeps from Claude Code's transcript: run
+"desig turn" once at the start of each response and pass the id it prints as
+--turn to every desig call in that response.
 
 Design, interpretation rules and maintenance: docs/tool-spec-for-desig.md in ~/stuff.
 """
 
 INPUT_HELP = """\
-Claude hooks are not available on every machine, so desig keeps the session's
-user-inputs log itself rather than relying on a prompt hook: it copies from
-Claude Code's transcript into docs/user_inputs/ only the inputs the log lacks,
-so where a hook has already written them nothing is duplicated.  Every desig
-call does this first; "desig input" does only this and prints the turn id, so
-run it first in each response.  "desig turn" prints the turn id without writing.
-If the transcript cannot be read, write calls refuse; record the prompt with
-"desig input --text -" and pass the turn it prints as --turn.
+desig is the only writer of the session's user-inputs log: every desig call
+first copies from Claude Code's transcript into docs/user_inputs/ the inputs
+the log lacks, numbering them, and follows the session into the project it now
+runs in.  "desig input" does only this and prints the newest turn id; "desig
+turn" prints it without writing.  If the transcript cannot be read, write calls
+refuse; record the prompt with "desig input --text -" and pass the turn it
+prints as --turn.
 """
 
 APPLY_HELP = """\
@@ -65,23 +65,31 @@ All lines are checked and applied together; if any fails, nothing is written.
 
 
 def _session(args: argparse.Namespace, write_log: bool = True) -> Session:
-    """The session, with its record moved first if a rename flipped DISCARD.
+    """The session, with its log and record where the session now is.
 
-    With ``write_log`` false nothing is written, so the record is not moved either.
+    The log follows the session into the project it now runs in, and the record
+    is copied beside it; a rename that flipped DISCARD moves the record.  With
+    ``write_log`` false nothing is written, so nothing is copied or moved either.
     """
     session = discover(args.session, args.turn, args.root, write_log)
     args.found_session = session  # tells a failure where the record lives
     if write_log:
-        moved = relocate(session)
-        if moved:
-            print(f'desig: {moved}', file=sys.stderr)
+        if session.moved_from is not None:
+            print(
+                f'desig: the session now runs in {session.root}; copied its log '
+                f'from {session.moved_from}, which is left as it was',
+                file=sys.stderr,
+            )
+        for moved in (follow(session), relocate(session)):
+            if moved:
+                print(f'desig: {moved}', file=sys.stderr)
     return session
 
 
 def _change(args: argparse.Namespace, body: Callable[[Record, str], list[str]]) -> int:
     """Runs one change against the session record and prints what it did."""
     session = _session(args)
-    turn = session.require_turn()
+    turn = session.require_given_turn()
     with open_record(session, write=True) as record:
         lines = body(record, turn)
     print('\n'.join(lines))
@@ -375,7 +383,9 @@ def build_parser() -> argparse.ArgumentParser:
         help='session id or unique prefix (default: $CLAUDE_CODE_SESSION_ID)',
     )
     parser.add_argument(
-        '--turn', help='turn id <turn>.<stamp> (default: newest in the session log)'
+        '--turn',
+        help='turn id <turn>.<stamp> from "desig turn"; required by every call that '
+        'writes the record',
     )
     parser.add_argument(
         '--root', type=Path, help='project root holding docs/designators/'

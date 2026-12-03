@@ -809,6 +809,37 @@ def relocate(session: Session) -> str | None:
     return f'moved the record from {shown_source} to {shown_target}'
 
 
+def follow(session: Session) -> str | None:
+    """Copies the record to the project the session's log was copied into.
+
+    When ``inputs`` copied the log into the project the session now runs in,
+    the record is copied beside it, and the old one is left where it is,
+    frozen.  Returns a line describing the copy, or None when there was nothing
+    to copy.  A different record already there is never overwritten.
+    """
+    if session.moved_from is None:
+        return None
+    old_root = session.moved_from.parent.parent.parent
+    source = old_root / session.record_path.relative_to(session.root)
+    target = session.record_path
+    if not source.exists() or source.resolve() == target.resolve():
+        return None
+    first, second = sorted((source, target), key=lambda p: str(p.absolute()))
+    with _locked(first, write=True), _locked(second, write=True):
+        text = source.read_text(encoding='utf-8')
+        if target.exists():
+            if target.read_text(encoding='utf-8') == text:
+                return None
+            raise DecisionNeededError(
+                f'The session now runs in {session.root}, and its record is in '
+                f'both {source} and {target}, with different contents.  Ask the '
+                'user which to keep.'
+            )
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _write(target, text)
+    return f'copied the record from {source} to {session.relative(target)}'
+
+
 def load(path: Path) -> Record:
     """A record read without a session, for checking any file."""
     if not path.is_file():

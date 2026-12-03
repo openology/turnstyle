@@ -12,6 +12,7 @@ import contextlib
 import datetime
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -47,7 +48,7 @@ def make_record(rows: str = '') -> Record:
 
 
 def make_session(root: Path, turn: str | None = T1) -> Session:
-    return Session(SID, root, None, 'test', turn, 'main')
+    return Session(SID, root, None, 'test', turn, 'main', explicit_turn=True)
 
 
 class LetterSeries(unittest.TestCase):
@@ -507,8 +508,13 @@ class CommandLine(unittest.TestCase):
         self.failures = self.record.with_name(f'.{SID}.failures.log')
         self.saved_failure_dir = cli.FAILURE_DIR
         cli.FAILURE_DIR = root / 'failures'
+        # Outside any repository, so a call that fails before it finds the
+        # session cannot log the failure into the real one.
+        self.saved_cwd = os.getcwd()
+        os.chdir(root)
 
     def tearDown(self) -> None:
+        os.chdir(self.saved_cwd)
         cli.FAILURE_DIR = self.saved_failure_dir
         inputs_mod.SESSIONS_DIR, inputs_mod.PROJECTS_DIR = self.saved
         self.tmp.cleanup()
@@ -542,7 +548,20 @@ class CommandLine(unittest.TestCase):
             lines.append(json.dumps(result))
         self.transcript.write_text('\n'.join(lines) + '\n' + extra, encoding='utf-8')
 
-    def run_cli(self, *argv: str, stdin: str = '') -> tuple[int, str, str]:
+    def run_cli(
+        self, *argv: str, stdin: str = '', turn: bool = True
+    ) -> tuple[int, str, str]:
+        """Runs desig as the agent does: with the --turn that "desig turn" prints.
+
+        ``turn`` false, or an explicit --turn in ``argv``, passes none of its own.
+        """
+        if turn and '--turn' not in argv and argv and argv[0] != 'turn':
+            code, out, _ = self.call(['turn'])
+            if code == 0:
+                argv = ('--turn', out.strip(), *argv)
+        return self.call(list(argv), stdin)
+
+    def call(self, argv: list[str], stdin: str = '') -> tuple[int, str, str]:
         out, err = io.StringIO(), io.StringIO()
         saved = sys.stdin
         sys.stdin = io.StringIO(stdin)
@@ -554,7 +573,7 @@ class CommandLine(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_a_failed_call_is_saved_and_says_nothing_was_recorded(self) -> None:
-        code, _, err = self.run_cli('list', 'new')
+        code, _, err = self.run_cli('list', 'new', turn=False)
         self.assertEqual(code, 2)
         self.assertIn('NOTHING WAS RECORDED', err)
         code, _, err = self.run_cli('apply', stdin='bogus line\n')
@@ -686,10 +705,31 @@ class CommandLine(unittest.TestCase):
         self.assertFalse(self.record.exists())
         self.assertEqual(self.run_cli('--turn', T2, 'note', 'x')[:2], (0, 'A1\n'))
 
-    def test_a_stale_turn_is_refused(self) -> None:
-        code, _, err = self.run_cli('--turn', T1, 'note', 'x')
+    def test_an_earlier_turn_in_the_log_is_accepted(self) -> None:
+        self.assertEqual(self.run_cli('--turn', T1, 'note', 'x')[:2], (0, 'A1\n'))
+        self.assertIn(f'A1\tN\tLIVE\t{T1}\t', self.record.read_text())
+
+    def test_a_turn_not_in_the_log_is_refused(self) -> None:
+        code, _, err = self.run_cli('--turn', '9.20260109T000000', 'note', 'x')
         self.assertEqual(code, 1)
-        self.assertIn('not the current turn', err)
+        self.assertIn('is not a turn in', err)
+
+    def test_a_write_without_turn_is_refused(self) -> None:
+        code, _, err = self.run_cli('note', 'x', turn=False)
+        self.assertEqual(code, 1)
+        self.assertIn('Pass --turn', err)
+        self.assertFalse(self.record.exists())
+
+    def test_the_turn_holds_while_input_arrives(self) -> None:
+        turn = self.run_cli('turn')[1].strip()
+        self.write_transcript(
+            ('20260101T000000', 'p1', 'hello'),
+            ('20260102T000000', 'p2', 'again'),
+            ('20260103T010203', 'p3', 'a ! command while the agent works'),
+        )
+        self.assertEqual(self.run_cli('--turn', turn, 'note', 'x')[0], 0)
+        self.assertIn(f'A1\tN\tLIVE\t{turn}\t', self.record.read_text())
+        self.assertIn('3.20260103T010203', self.log.read_text())
 
     def test_a_transcribed_prompt_gets_the_next_number(self) -> None:
         self.transcript.unlink()
@@ -747,6 +787,55 @@ class CommandLine(unittest.TestCase):
         code, out, err = self.run_cli('paths')
         self.assertEqual((code, out), (0, ''))
         self.assertIn('DISCARD', err)
+
+    def resume_in(self, name: str) -> Path:
+        """A git repository the session is then resumed in, with one new prompt."""
+        other = Path(self.tmp.name) / name
+        other.mkdir()
+        subprocess.run(['git', 'init', '-q', str(other)], check=True)
+        entry = {
+            'type': 'user',
+            'timestamp': '2099-01-01T00:00:00Z',
+            'promptId': 'p9',
+            'cwd': str(other),
+            'message': {'content': 'resumed elsewhere'},
+        }
+        with self.transcript.open('a') as fh:
+            fh.write(json.dumps(entry) + '\n')
+        return other
+
+    def test_a_resumed_session_copies_its_log_and_record(self) -> None:
+        self.assertEqual(self.run_cli('note', 'before')[0], 0)
+        old_log, old_record = self.log.read_text(), self.record.read_text()
+        other = self.resume_in('other')
+        code, _, err = self.run_cli('note', 'after')
+        self.assertEqual(code, 0, err)
+        new_log = other / 'docs' / 'user_inputs' / self.log.name
+        new_record = other / 'docs' / 'designators' / self.record.name
+        self.assertIn('resumed elsewhere', new_log.read_text())
+        self.assertIn('before', new_record.read_text())
+        self.assertIn('after', new_record.read_text())
+        self.assertEqual(self.log.read_text(), old_log)
+        self.assertEqual(self.record.read_text(), old_record)
+        self.assertEqual((inputs_mod.SESSIONS_DIR / SID).read_text(), str(new_log))
+
+    def test_a_different_record_in_the_new_project_is_not_overwritten(self) -> None:
+        self.assertEqual(self.run_cli('note', 'before')[0], 0)
+        other = self.resume_in('other')
+        theirs = other / 'docs' / 'designators' / self.record.name
+        theirs.parent.mkdir(parents=True)
+        theirs.write_text('different\n')
+        self.assertEqual(self.run_cli('note', 'after')[0], 3)
+        self.assertEqual(theirs.read_text(), 'different\n')
+
+    def test_another_sessions_log_in_the_new_project_is_refused(self) -> None:
+        other = self.resume_in('other')
+        theirs = other / 'docs' / 'user_inputs' / self.log.name
+        theirs.parent.mkdir(parents=True)
+        theirs.write_text('# {"title": "x", "session_id": "someone-else"}\n')
+        code, _, err = self.run_cli('input')
+        self.assertEqual(code, 3)
+        self.assertIn("not this session's log", err)
 
     def retitle_transcript(self, title: str) -> None:
         """What /rename leaves in the transcript where no prompt hook runs."""
@@ -857,6 +946,7 @@ class CommandLine(unittest.TestCase):
         self.assertTrue(self.record.exists())
 
     def test_cite_reads_git(self) -> None:
+        os.chdir(self.saved_cwd)
         with contextlib.redirect_stdout(io.StringIO()) as out:
             code = cli.main(['cite', 'HEAD'])
         self.assertEqual(code, 0)

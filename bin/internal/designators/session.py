@@ -2,11 +2,12 @@
 
 Nothing here is reconstructed.  The session id comes from ``--session`` or from
 ``$CLAUDE_CODE_SESSION_ID``, which Claude Code sets for every shell it runs.  The
-turn id comes from ``--turn`` or from the newest ``## Input <turn>`` heading in
-the session's user-inputs log -- the same id the UserPromptSubmit hook
-(rc/claude-hooks/log_user_input.py) injects into context as ``System Info: Turn``.
-That hook records the log's current path in ``~/.claude/sessions/<session-id>``,
-and ``inputs`` updates it on a /rename where it can.
+turn id comes from ``--turn``, which names a turn in the session's user-inputs
+log, or else from the newest ``## Input <turn>`` heading in it.  The agent asks
+``desig turn`` once per response and passes the id it prints to every call in
+that response, so a turn added while it works does not move it.  ``inputs``
+keeps the log, and records its current path in ``~/.claude/sessions/<id>``
+where it can.
 
 Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.  Read it
 before changing this file, and change it in the same commit.
@@ -46,6 +47,8 @@ class Session:
     explicit_turn: bool = False
     appended: int = 0
     """How many log entries this call added from the transcript."""
+    moved_from: Path | None = None
+    """The log this call copied into the session's current project, if any."""
 
     @property
     def record_path(self) -> Path:
@@ -67,6 +70,17 @@ class Session:
     def is_discard(self) -> bool:
         """A ``DISCARD`` session writes its records but never commits them."""
         return self.log_path is not None and 'DISCARD' in self.log_path.name
+
+    def require_given_turn(self) -> str:
+        """The turn for a call that writes the record, which must name it."""
+        if not self.explicit_turn and self.sync_error:
+            return self.require_turn()  # refuses, naming why the log is stale
+        if not self.explicit_turn:
+            raise RefusedError(
+                'Pass --turn: run "desig turn" once at the start of the response '
+                'and pass the id it prints to every desig call in that response.'
+            )
+        return self.require_turn()
 
     def require_turn(self) -> str:
         if self.sync_error and not self.explicit_turn:
@@ -102,10 +116,14 @@ def discover(
     Code's transcript (``inputs.sync``), so the newest turn is the prompt being
     answered.  A transcript that cannot be read is recorded in ``sync_error``
     rather than raised, so that read-only commands still work; ``require_turn``
-    refuses to use the log's turn then, unless ``--turn`` was given.
+    refuses to use the log's turn then, unless ``--turn`` was given.  ``--turn``
+    may name any turn in the log, not only the newest.  Without ``--root``, the
+    sync also follows the session into the project it now runs in, and the root
+    is that project.
     """
     sid = _resolve_id(session_id or os.environ.get('CLAUDE_CODE_SESSION_ID'))
     log = _log_path(sid)
+    root_given = root is not None
     if root is None:
         root = _root_of(log) or toplevel(Path.cwd())
     if root is None:
@@ -116,20 +134,35 @@ def discover(
     sync_error = None
     newest = _latest_turn(log) if log is not None else None
     appended = 0
+    moved_from = None
     try:
-        result = inputs.sync(sid, root, log, write=write_log)
+        result = inputs.sync(sid, root, log, write=write_log, follow=not root_given)
         log, newest, appended = result.log, result.turn, result.appended
+        moved_from = result.moved_from
     except RefusedError as err:
         sync_error = str(err)
-    if turn is not None and newest is not None and turn != newest:
-        raise RefusedError(
-            f'--turn {turn} is not the current turn {newest}; the log has '
-            'later input than that.'
-        )
+    if not root_given:
+        root = _root_of(log) or root
+    if turn is not None and log is not None and newest is not None:
+        logged = _INPUT.findall(log.read_text(encoding='utf-8'))
+        if turn not in logged and turn != newest:
+            raise RefusedError(
+                f'--turn {turn} is not a turn in {log.name}; run "desig turn" '
+                'for the current one.'
+            )
     if turn is None:
         turn = newest
     return Session(
-        sid, root, log, _title(log), turn, branch(root), sync_error, given, appended
+        sid,
+        root,
+        log,
+        _title(log),
+        turn,
+        branch(root),
+        sync_error,
+        given,
+        appended,
+        moved_from,
     )
 
 

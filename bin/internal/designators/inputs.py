@@ -1,12 +1,10 @@
-"""Records the session's user inputs whether or not a UserPromptSubmit hook runs.
+"""Keeps the session's user-inputs log: desig is its only writer.
 
-Claude hooks are not available on every machine, and where they are not, nothing
-injects ``System Info: Turn`` or writes the user-inputs log.  Claude Code's own
-transcript (``~/.claude/projects/*/<session-id>.jsonl``) already holds every
-user-side entry with its submission time, so ``sync`` copies the entries the log
-lacks into ``docs/user_inputs/<date>__<title>__<session-id>.md`` in the format the
-prompt hook (rc/claude-hooks/log_user_input.py) writes where it runs, and
-``session.py`` reads the newest turn from it unchanged.
+Claude Code's own transcript (``~/.claude/projects/*/<session-id>.jsonl``)
+holds every user-side entry with its submission time, so ``sync`` copies the
+entries the log lacks into ``docs/user_inputs/<date>__<title>__<session-id>.md``,
+numbering them, and ``session.py`` reads the turns from it.  No prompt hook
+writes the log or numbers turns, so the log and the turn ids cannot disagree.
 
 What counts as a turn: every user-side transcript entry except tool results,
 harness-injected context (``isMeta``), compaction summaries and subagent traffic.
@@ -14,8 +12,7 @@ Entries sharing a ``promptId`` form one turn -- its body is their text in order 
 its stamp is the first one's submission time -- so a ``!`` command and its output are
 one turn.  Turn numbers are max-plus-one over the log, which is append-only, so a
 rewind (whose abandoned entries stay in the transcript) never lowers one.  An entry
-is new when its stamp is later than the log's last stamp; that is also what keeps a
-log written by the hook from being re-appended.
+is new when its stamp is later than the log's last stamp.
 
 Design, interpretation rules and maintenance rules: docs/tool-spec-for-desig.md.
 Read it before changing this file, and change it in the same commit.
@@ -33,7 +30,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import RefusedError
+from . import DecisionNeededError, RefusedError
+from .gitutil import toplevel
 
 PROJECTS_DIR = Path.home() / '.claude' / 'projects'
 SESSIONS_DIR = Path.home() / '.claude' / 'sessions'
@@ -62,6 +60,8 @@ class SyncResult:
     log: Path | None
     turn: str | None
     appended: int
+    moved_from: Path | None = None
+    """The log this call copied into the session's current project, if any."""
 
 
 def find_transcript(session_id: str) -> Path:
@@ -100,8 +100,17 @@ def _text(content: Any) -> str | None:
     return '\n'.join(parts) if parts else None
 
 
-def read_transcript(path: Path) -> tuple[list[tuple[str, str]], str | None]:
-    """The user turns as (stamp, body) in file order, and the latest title.
+@dataclasses.dataclass(frozen=True)
+class Transcript:
+    """What a transcript says: its user turns, latest title and working directory."""
+
+    turns: list[tuple[str, str]]
+    title: str | None
+    cwd: Path | None
+
+
+def read_transcript(path: Path) -> Transcript:
+    """The user turns as (stamp, body) in file order, the latest title and cwd.
 
     Raises RefusedError when the file holds no parsable line at all, so that a
     change of format in Claude Code is a refusal rather than an empty log.
@@ -109,6 +118,7 @@ def read_transcript(path: Path) -> tuple[list[tuple[str, str]], str | None]:
     groups: dict[str, list[str]] = {}
     stamps: dict[str, str] = {}
     title = None
+    cwd = None
     parsed = 0
     for line in path.read_text(encoding='utf-8').splitlines():
         try:
@@ -122,6 +132,8 @@ def read_transcript(path: Path) -> tuple[list[tuple[str, str]], str | None]:
             title = entry['customTitle']
         if entry.get('type') != 'user' or not entry.get('timestamp'):
             continue
+        if isinstance(entry.get('cwd'), str) and not entry.get('isSidechain'):
+            cwd = Path(entry['cwd'])
         if (
             entry.get('isMeta')
             or entry.get('isSidechain')
@@ -138,7 +150,8 @@ def read_transcript(path: Path) -> tuple[list[tuple[str, str]], str | None]:
         groups[key].append(text)
     if not parsed:
         raise RefusedError(f'{path} has no parsable transcript lines.')
-    return [(stamps[k], '\n'.join(groups[k])) for k in groups], title
+    turns = [(stamps[k], '\n'.join(groups[k])) for k in groups]
+    return Transcript(turns, title, cwd)
 
 
 def pending(log_text: str, turns: list[tuple[str, str]]) -> list[Entry]:
@@ -261,19 +274,84 @@ def _rename(
     body = text.split('\n', 1)[1] if '\n' in text else ''
     new_text = '# ' + json.dumps(header) + '\n' + body
     target.write_text(new_text, encoding='utf-8')
-    with contextlib.suppress(OSError):
-        (SESSIONS_DIR / session_id).write_text(str(target))
+    remember(session_id, target)
     return target
 
 
+def remember(session_id: str, log: Path) -> None:
+    """Points ``~/.claude/sessions/<id>`` at the log, where it can be written."""
+    with contextlib.suppress(OSError):
+        SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
+        (SESSIONS_DIR / session_id).write_text(str(log))
+
+
 def sync(
-    session_id: str, root: Path, log: Path | None, write: bool = True
+    session_id: str,
+    root: Path,
+    log: Path | None,
+    write: bool = True,
+    follow: bool = True,
 ) -> SyncResult:
-    """Brings the log up to date with the transcript."""
-    turns, title = read_transcript(find_transcript(session_id))
-    return append(
-        session_id, root, log, lambda text: pending(text, turns), title, write
+    """Brings the log up to date with the transcript.
+
+    With ``follow`` (and ``write``) the log first follows the session into the
+    project it now runs in (``follow_project``).
+    """
+    found = read_transcript(find_transcript(session_id))
+    moved_from = None
+    if write and follow and log is not None and found.cwd is not None:
+        followed = follow_project(session_id, log, found.cwd)
+        if followed != log:
+            moved_from, log = log, followed
+    result = append(
+        session_id,
+        root,
+        log,
+        lambda text: pending(text, found.turns),
+        found.title,
+        write,
     )
+    return dataclasses.replace(result, moved_from=moved_from)
+
+
+def follow_project(session_id: str, log: Path, cwd: Path) -> Path:
+    """The log in the project the session now runs in, copied there if needed.
+
+    A session resumed in another worktree or repository keeps its id, so its
+    log would otherwise stay in the project it left.  The project is the git
+    root of the session's working directory as the transcript records it, not
+    desig's own, so a ``cd`` does not move anything.  The log is copied under
+    the same name and the old copy is left where it is, frozen.  A copy already
+    there is kept if it is this session's and at least as far along; one that
+    belongs to another session raises DecisionNeededError.
+    """
+    top = toplevel(cwd) if cwd.is_dir() else None
+    if top is None:
+        return log
+    target = top / 'docs' / 'user_inputs' / log.name
+    if target.resolve() == log.resolve():
+        return log
+    text = log.read_text(encoding='utf-8')
+    with _locked(target):
+        if target.exists():
+            existing = target.read_text(encoding='utf-8')
+            header = _header(existing)
+            if not header or header.get('session_id') != session_id:
+                raise DecisionNeededError(
+                    f'The session now runs in {top}, but {target} exists and is '
+                    "not this session's log.  Ask the user which to move."
+                )
+            if _number(existing) < _number(text):
+                target.write_text(text, encoding='utf-8')
+        else:
+            target.write_text(text, encoding='utf-8')
+    remember(session_id, target)
+    return target
+
+
+def _number(log_text: str) -> int:
+    """The highest turn number in a log's text, or -1."""
+    return max((int(n) for n, _ in _ENTRY.findall(log_text)), default=-1)
 
 
 def record_text(

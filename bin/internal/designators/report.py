@@ -104,7 +104,7 @@ def render(
     ``likely`` pairs a designator with why it looks resolved; ``warnings`` pairs
     one with the line that re-flags it.  Blocks with nothing in them are left out.
     """
-    turn = session.require_turn()
+    turn = session.require_given_turn()
     rows = record.rows
     tops = {row.designator: row for row in rows}
 
