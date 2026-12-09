@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Checks that the TODO-file rule and its pointer name the same paths.
 
-rc/claude-rules/todo-files.md is a path-scoped Claude rule: Claude Code loads it
+claude/rules/todo-files.md is a path-scoped Claude rule: Claude Code loads it
 only for files matching the globs in its ``paths:`` frontmatter.  The pointer in
-rc/global_CLAUDE.md lists the same globs after ``**Paths covered:**`` and tells
+claude/CLAUDE.md lists the same globs after ``**Paths covered:**`` and tells
 the agent to stop on a TODO file matching none of them, so the two lists must stay
 identical, in the same order.  Runs from pre-commit and from CI.
 """
@@ -15,8 +15,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RULE = 'rc/claude-rules/todo-files.md'
-POINTER = 'rc/global_CLAUDE.md'
+RULE = 'claude/rules/todo-files.md'
+POINTER = 'claude/CLAUDE.md'
 MARK = '**Paths covered:**'
 _ITEM = re.compile(r'  - "([^"]+)"')
 
