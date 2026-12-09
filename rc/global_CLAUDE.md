@@ -256,11 +256,11 @@ These rules are in `~/.claude/rules/git-conventions.md`, tracked as `~/stuff/rc/
 
 ## User Input Logging
 
-The `UserPromptSubmit` hook appends every input to the project log in `docs/user_inputs/`.
-On `/rename`, the hook duplicates the log to a name-based file in `docs/user_inputs/` and routes future inputs there.
-When a session is resumed from a different worktree or repository, the hook copies the
-log into the current project's `docs/user_inputs/` under the same filename and continues
-there, leaving the previous copy frozen; it announces the new path when it does so.
+`desig` keeps every session's user-inputs log in `docs/user_inputs/`: each time it runs it copies in the inputs from Claude Code's transcript that the log lacks, and it is the only source of turn ids.  No hook writes the log.
+On `/rename`, `desig` writes a copy of the log under the new name and continues there, leaving the old copy frozen.
+When a session is resumed from a different worktree or repository, `desig` copies the
+log, and the session's record in `docs/designators/`, into the current project under the same
+filenames and continues there, leaving the previous copies frozen; it says so when it does.
 
 Before responding to any user input:
 
@@ -270,6 +270,6 @@ Before responding to any user input:
    If none of these patterns are present, respond with: "Please name this session using `/rename <session-name>` before we proceed."
    Do not process any substantive user queries until this is done.
 
-  2. **Once session name is confirmed**: the hook has already created and populated the log file — no manual appending or file operations needed.
+  2. **Once session name is confirmed**: run `desig turn` once at the start of the response and pass `--turn <id>` to every `desig` call in it.  `desig` creates and populates the log file — no manual appending or file operations needed.
 
   3. **When making any git commit**: always stage and include the current session's log file from `docs/user_inputs/` alongside the other changes being committed.
