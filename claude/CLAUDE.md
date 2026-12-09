@@ -273,3 +273,9 @@ Before responding to any user input:
   2. **Once session name is confirmed**: run `desig turn` once at the start of the response and pass `--turn <id>` to every `desig` call in it.  `desig` creates and populates the log file — no manual appending or file operations needed.
 
   3. **When making any git commit**: always stage and include the current session's log file from `docs/user_inputs/` alongside the other changes being committed.
+
+## Personal additions
+
+`install.py` writes `~/.claude/overlay/CLAUDE.md`, which imports the `CLAUDE.md` of each overlay (see TurnStyle's `docs/overlays.md`).  Instructions that are personal to me rather than useful to anyone are there.
+
+@~/.claude/overlay/CLAUDE.md
