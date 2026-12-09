@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """UserPromptSubmit hook: refuses prompts while the global rule files are missing.
 
-A session started without the rule files that rc/symlink-map.sh links into
+A session started without the rule files that install.py links into
 ~/.claude runs without most of the global rules and does not know it, so this
 hook refuses every prompt in it, and warns once when nothing recorded which rule
 files loaded.  See rule_links.py.
@@ -59,7 +59,7 @@ def refusal(session_id: str, prompt_number: int) -> str | None:
             'The rule files are installed, but Claude Code did not report loading '
             + ', '.join(missing)
             + ' in this session.  Start a new session.  If this repeats, the check '
-            'may be wrong; see rc/claude-hooks/rule_links.py.  ' + rule_links.fix_text()
+            'may be wrong; see claude/hooks/rule_links.py.  ' + rule_links.fix_text()
         )
     return None
 

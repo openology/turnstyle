@@ -1,4 +1,4 @@
-This is part of my global instructions, kept apart from `~/.claude/CLAUDE.md` for organization and loaded at session start just as that file is.  It is tracked as `~/stuff/rc/claude-rules/git-conventions.md` and linked as `~/.claude/rules/git-conventions.md`.  A section named here that is not in this file is in `~/.claude/CLAUDE.md`.
+This is part of my global instructions, kept apart from `~/.claude/CLAUDE.md` for organization and loaded at session start just as that file is.  It is tracked in TurnStyle as `claude/rules/git-conventions.md` and linked as `~/.claude/rules/git-conventions.md`.  A section named here that is not in this file is in `~/.claude/CLAUDE.md`.
 
 ## Commit Message Style
 * **Subject line:** Imperative mood, ≤72 chars, describes *what* changes. No period at the end.

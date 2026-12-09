@@ -1,6 +1,6 @@
 ### Collisions across branches
 
-This is part of my global instructions, kept out of `~/.claude/CLAUDE.md` and out of the auto-loaded rules directory so that it is read only when needed: before a rebase, cherry-pick or forward-port, and whenever two histories have allocated the same designator.  It is tracked as `~/stuff/rc/claude-docs/collisions-across-branches.md` and linked as `~/.claude/docs/collisions-across-branches.md`.  A section named here that is not in this file is in `~/.claude/CLAUDE.md`.
+This is part of my global instructions, kept out of `~/.claude/CLAUDE.md` and out of the auto-loaded rules directory so that it is read only when needed: before a rebase, cherry-pick or forward-port, and whenever two histories have allocated the same designator.  It is tracked in TurnStyle as `claude/docs/collisions-across-branches.md` and linked as `~/.claude/docs/collisions-across-branches.md`.  A section named here that is not in this file is in `~/.claude/CLAUDE.md`.
 
 A rebase brings two histories together, and with them two independently allocated designator series.  This is the collision case where neither party did anything wrong and neither can undo it by editing: the labels are already in commits, in resolved-TODO rows, and in chat transcripts where revisions can create problems.
 

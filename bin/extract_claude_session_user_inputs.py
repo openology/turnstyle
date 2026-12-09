@@ -34,7 +34,7 @@ def parse_args():
         '--session-dir',
         default=None,
         help='Path to Claude project sessions directory. '
-        'Default: /home/user0/.claude/projects/<git-root-as-slug>',
+        'Default: ~/.claude/projects/<git-root-as-slug>',
     )
     parser.add_argument(
         '--output-dir',

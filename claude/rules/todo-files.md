@@ -13,7 +13,7 @@ paths:
 ---
 ## TODO Files
 
-This is the TODO-file part of my global instructions, kept out of `~/.claude/CLAUDE.md` so that it is loaded only when a session works on a TODO file.  It is tracked as `~/stuff/rc/claude-rules/todo-files.md` and linked as `~/.claude/rules/todo-files.md`.  A section named in *italics* is in `~/.claude/CLAUDE.md` unless it is one of the sections below, and a `TODO-` designator names an item in `~/stuff/docs/TODO.md`, as it does there.
+This is the TODO-file part of my global instructions, kept out of `~/.claude/CLAUDE.md` so that it is loaded only when a session works on a TODO file.  It is tracked in TurnStyle as `claude/rules/todo-files.md` and linked as `~/.claude/rules/todo-files.md`.  A section named in *italics* is in `~/.claude/CLAUDE.md` unless it is one of the sections below, and a `TODO-` designator names an item in `~/stuff/docs/TODO.md`, as it does there.
 
 A TODO file holds deferred items that require additional, future action to achieve the project goals.  Note that some projects may separately track risks, but this general basic instruction also includes risks within TODO Files (risks require monitoring or revisiting, which are actions).  Each entry says what is open and why it was deferred, so that a later session can pick it up without reconstructing the context.  **TODO file naming** under *Global nomenclature* in `~/.claude/CLAUDE.md` says which file that is for a given project; this file says how its items are designator-identified, when it may be edited, and what happens when an item is resolved.
 

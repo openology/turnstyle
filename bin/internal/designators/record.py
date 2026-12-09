@@ -3,7 +3,7 @@ r"""The session record, ``docs/designators/<session-id>.tsv``.
 A DISCARD session keeps it in ``docs/designators/discard/`` instead, and
 ``relocate`` moves it when a rename changes which of the two applies.
 
-The format is rc/claude-rules/designator-record-format.md:
+The format is claude/rules/designator-record-format.md:
 comment lines beginning ``#`` above a header row, then one row per designator
 with six tab-separated fields -- designator, kind, state, born, closed, summary.
 Fields are never quoted or escaped, and a line break inside a summary is the two
@@ -248,7 +248,7 @@ class Record:
         """The rows a list of designators and ranges names, in order, once each.
 
         A range covers only items that exist and are live, and never reaches a
-        sub-item it does not name (rc/global_CLAUDE.md -> *Lifecycles*).
+        sub-item it does not name (claude/CLAUDE.md -> *Lifecycles*).
         """
         found: list[Row] = []
         for ref in refs:
@@ -696,7 +696,7 @@ def preamble(session: Session) -> list[str]:
     )
     lines.append(
         '# kinds: N notice, Q question, D decision taken, L chat-list letter '
-        '(docs/tool-spec-for-desig.md in ~/stuff, rule M2).'
+        '(docs/tool-spec-for-desig.md in TurnStyle, rule M2).'
     )
     return lines
 

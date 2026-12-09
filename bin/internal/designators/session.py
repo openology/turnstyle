@@ -25,7 +25,7 @@ from . import RefusedError, inputs
 from .gitutil import branch, toplevel
 
 # A DISCARD session's record lives here, under docs/designators/, which the global
-# excludes file (rc/gitignore) ignores.
+# excludes file ignores.
 DISCARD_SUBDIR = 'discard'
 TURN_ID = re.compile(r'\d+\.\d{8}T\d{6}')
 _SESSION_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')

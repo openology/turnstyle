@@ -1,7 +1,7 @@
 """Checks that the global rule files are installed, for the session hooks.
 
-rc/global_CLAUDE.md keeps most rules in ~/.claude/rules and ~/.claude/docs, which
-rc/symlink-map.sh links into ~/stuff.  A session started without them runs
+claude/CLAUDE.md keeps most rules in ~/.claude/rules and ~/.claude/docs, which
+install.py fills with links into this repository.  A session started without them runs
 without those rules and does not know it, so session_start.py reports a broken
 install to the user and to the agent, and check_rule_files.py refuses every prompt
 until the session is restarted on a working install.
@@ -20,11 +20,11 @@ SKIP_VAR = 'CLAUDE_SKIP_RULE_LINK_CHECK'
 # Sessions that started on a broken install; one empty file per session id.
 # Kept out of ~/.claude/sessions, where desig resolves session-id prefixes.
 MARKER_DIR = Path.home() / '.claude' / 'rule-link-check'
-# Linked directory -> tracked source.  Every .md the source holds must also be
-# visible through the link.
+# Installed directory -> tracked source.  Every .md the source holds must also
+# be visible in the installed directory, where an overlay may replace it.
 RULE_LINKS = {
-    Path.home() / '.claude' / 'rules': REPO / 'rc' / 'claude-rules',
-    Path.home() / '.claude' / 'docs': REPO / 'rc' / 'claude-docs',
+    Path.home() / '.claude' / 'rules': REPO / 'claude' / 'rules',
+    Path.home() / '.claude' / 'docs': REPO / 'claude' / 'docs',
 }
 REQUIRED = {
     'rules': [
@@ -54,8 +54,6 @@ def problems() -> list[str]:
         if not link.is_symlink() and not link.is_dir():
             found.append(f'{link} does not exist')
             continue
-        if link.resolve() != source.resolve():
-            found.append(f'{link} resolves to {link.resolve()}, not {source}')
         expected = set(names) | {f.name for f in source.glob('*.md')}
         unseen = sorted(n for n in expected if not (link / n).is_file())
         if unseen:
@@ -78,7 +76,8 @@ def clear_mark(session_id: str) -> None:
 
 def fix_text() -> str:
     return (
-        'Re-run ~/stuff/setupStuff.sh in a terminal, then start a new Claude '
+        'Re-run install.py from your TurnStyle checkout (or the setup script '
+        'that calls it) in a terminal, then start a new Claude '
         'session (or resume this one): the always-loaded rules load only when a '
         f'session starts.  To bypass the check because it is wrong, launch Claude '
         f'with {SKIP_VAR}=1.'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for rc/claude-hooks/check_rule_files.py, the prompt hook.
+"""Tests for claude/hooks/check_rule_files.py, the prompt hook.
 
 ``python3 bin/tests/test_check_rule_files.py``.
 """
@@ -14,9 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HOOK = (
-    Path(__file__).resolve().parents[2] / 'rc' / 'claude-hooks' / 'check_rule_files.py'
-)
+HOOK = Path(__file__).resolve().parents[2] / 'claude' / 'hooks' / 'check_rule_files.py'
 
 
 def run_hook(home: Path, session_id: str, **env: str) -> str:

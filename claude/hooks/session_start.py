@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """SessionStart hook: reports a --name title and checks the global rule files.
 
-It checks that the global rule files are installed: rc/global_CLAUDE.md keeps
-most rules in ~/.claude/rules and ~/.claude/docs, linked into ~/stuff by
-rc/symlink-map.sh, and a session without them would run without those rules and
+It checks that the global rule files are installed: claude/CLAUDE.md keeps
+most rules in ~/.claude/rules and ~/.claude/docs, linked into this repository by
+install.py, and a session without them would run without those rules and
 not know it.  A broken install is shown to the user, and marks the session so
 that check_rule_files.py refuses every prompt in it (see rule_links.py).
 The session's user-inputs log is kept by desig, not by a hook.

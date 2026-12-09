@@ -34,15 +34,15 @@ mutating actions after the user agrees.
 To avoid a wall of per-command approval prompts, **all data gathering goes
 through the two bundled scripts below, invoked by their absolute path**:
 
-- `/home/user0/.claude/skills/pre-pr-check/scripts/collect.sh [TARGET]`
-- `/home/user0/.claude/skills/pre-pr-check/scripts/run-precommit.sh [TARGET]`
+- `~/.claude/skills/pre-pr-check/scripts/collect.sh [TARGET]`
+- `~/.claude/skills/pre-pr-check/scripts/run-precommit.sh [TARGET]`
 
 Do **not** hand-roll `git diff … | grep …`, `$(git merge-base …)`, or other
 ad-hoc pipelines for the checks below — the permission engine can't statically
 analyze those, so each one prompts the user *and* can't be allowlisted. The
 scripts encapsulate every dynamic pipeline so the invocation stays a single,
 static, pre-approved command. These two commands are allowlisted in
-`rc/claude-settings.json`; keep them in sync if you rename or add scripts.
+`claude/settings.json`; keep them in sync if you rename or add scripts.
 
 Run from the repo root being reviewed (the scripts operate on the current
 directory's repo, so they work in any repo, not just this one).
@@ -66,7 +66,7 @@ approval — it does every read-only check in a single pass):
 
 ```bash
 git fetch --quiet origin    # skip/adjust if no 'origin' remote
-/home/user0/.claude/skills/pre-pr-check/scripts/collect.sh [TARGET]
+~/.claude/skills/pre-pr-check/scripts/collect.sh [TARGET]
 ```
 
 If `TARGET` is omitted the collector resolves it as: `origin/develop` if it
@@ -97,7 +97,7 @@ Run the wrapper, which scopes pre-commit to the branch's changed range
 static and pre-approved:
 
 ```bash
-/home/user0/.claude/skills/pre-pr-check/scripts/run-precommit.sh [TARGET]
+~/.claude/skills/pre-pr-check/scripts/run-precommit.sh [TARGET]
 ```
 
 Notes:

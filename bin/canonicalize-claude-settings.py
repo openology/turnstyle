@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Canonicalize ``rc/claude-settings.json`` so Claude Code's rewrites stop churning git.
+"""Canonicalize a Claude Code settings file so Claude Code's rewrites stop churning git.
 
-Claude Code owns this file.  It is the target of the ``~/.claude/settings.json``
-symlink declared in ``rc/symlink-map.sh``, and Claude Code rewrites it whenever
+Claude Code owns ``~/.claude/settings.json``.  Where that file is tracked in git,
+Claude Code rewrites it whenever
 settings change -- in its own style, and with object keys in an order that has
 been observed to drift between writes.  The settings themselves were identical;
 only the ordering moved, and git recorded it as a fifty-line diff.

@@ -1,4 +1,4 @@
-This is part of my global instructions, kept apart from `~/.claude/CLAUDE.md` for organization and loaded at session start just as that file is.  It is tracked as `~/stuff/rc/claude-rules/coding-guidance.md` and linked as `~/.claude/rules/coding-guidance.md`.  A section named here that is not in this file is in `~/.claude/CLAUDE.md`.
+This is part of my global instructions, kept apart from `~/.claude/CLAUDE.md` for organization and loaded at session start just as that file is.  It is tracked in TurnStyle as `claude/rules/coding-guidance.md` and linked as `~/.claude/rules/coding-guidance.md`.  A section named here that is not in this file is in `~/.claude/CLAUDE.md`.
 
 ## Coding Guidance
 
@@ -16,7 +16,7 @@ This is part of my global instructions, kept apart from `~/.claude/CLAUDE.md` fo
   exec ./setupStuff.py "$@"
   ```
 
-* **Files that are shell *data* are exempt**: A file whose purpose is to be `source`d by shell — a variable/array declaration consumed by other shell scripts (e.g. `~/stuff/rc/symlink-map.sh`), or a shell rc/profile file — is shell by contract and has nothing to hand off to, so the shim rule does not apply and neither does the Python default, at any length. Keep such files *declarative*: data and settings only. Logic that grows inside one is a signal to move the logic to Python and leave the data behind, not to exempt the logic.
+* **Files that are shell *data* are exempt**: A file whose purpose is to be `source`d by shell — a variable/array declaration consumed by other shell scripts (e.g. a `symlink-map.sh` declaring the links a dotfiles repository installs), or a shell rc/profile file — is shell by contract and has nothing to hand off to, so the shim rule does not apply and neither does the Python default, at any length. Keep such files *declarative*: data and settings only. Logic that grows inside one is a signal to move the logic to Python and leave the data behind, not to exempt the logic.
 
 ### Python Standards
 If no project-specific style is defined in the project's `CLAUDE.md` or `STYLE.md`:

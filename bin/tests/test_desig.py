@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for ``desig`` (bin/desig, bin/internal/designators/).
 
-Each class pins one rule from rc/global_CLAUDE.md or one interpretation rule
+Each class pins one rule from claude/CLAUDE.md or one interpretation rule
 from docs/tool-spec-for-desig.md, so that a failure names the rule it breaks.  Run with
 ``python3 bin/tests/test_desig.py``.
 """

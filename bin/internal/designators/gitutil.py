@@ -47,7 +47,7 @@ def is_tracked(path: Path, root: Path) -> bool:
 def cite(rev: str, cwd: Path) -> str:
     """A commit citation, ``<sha7> @<author date>``, read from git.
 
-    The form rc/claude-rules/citing-commits.md requires.  Both halves come
+    The form claude/rules/citing-commits.md requires.  Both halves come
     from ``git log``, because a reconstructed date makes a citation permanently
     unfollowable by ``sha-map.py repoint``.
     """

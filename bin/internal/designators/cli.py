@@ -39,7 +39,7 @@ user-inputs log, which desig alone keeps from Claude Code's transcript: run
 "desig turn" once at the start of each response and pass the id it prints as
 --turn to every desig call in that response.
 
-Design, interpretation rules and maintenance: docs/tool-spec-for-desig.md in ~/stuff.
+Design, interpretation rules and maintenance: docs/tool-spec-for-desig.md in TurnStyle.
 """
 
 INPUT_HELP = """\
@@ -542,8 +542,8 @@ def build_parser() -> argparse.ArgumentParser:
 def failure_paths(args: argparse.Namespace | None, argv: list[str]) -> list[Path]:
     """Where a failed call is logged: beside the record first, then FAILURE_DIR.
 
-    Beside the record is ``.<session-id>.failures.log``, which rc/gitignore
-    ignores; it is the copy a sandboxed session can always write.  When the call
+    Beside the record is ``.<session-id>.failures.log``, which the global
+    excludes file ignores; it is the copy a sandboxed session can always write.  When the call
     failed before the session was found, the directory is docs/designators/ under
     --root or the git root of the working directory, and with neither there is
     only the FAILURE_DIR copy.
