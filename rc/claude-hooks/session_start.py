@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""SessionStart hook: creates a UUID-based log file and writes per-session state.
+"""SessionStart hook: reports a --name title and checks the global rule files.
 
-It also checks that the global rule files are installed: rc/global_CLAUDE.md keeps
+It checks that the global rule files are installed: rc/global_CLAUDE.md keeps
 most rules in ~/.claude/rules and ~/.claude/docs, linked into ~/stuff by
 rc/symlink-map.sh, and a session without them would run without those rules and
 not know it.  A broken install is shown to the user, and marks the session so
-that log_user_input.py refuses every prompt in it (see rule_links.py).
+that check_rule_files.py refuses every prompt in it (see rule_links.py).
+The session's user-inputs log is kept by desig, not by a hook.
 """
 
 import json
 import sys
 import time
 import traceback
-from datetime import datetime
 from pathlib import Path
 
 DEBUG_LOG = Path.home() / '.claude' / 'debug' / 'hook-debug.log'
@@ -38,12 +38,6 @@ def log_error(msg: str) -> None:
         f.write(f'{msg}\n')
 
 
-def make_header(title: str, session_id: str, created: str) -> str:
-    return '# ' + json.dumps(
-        {'title': title, 'session_id': session_id, 'created': created}
-    )
-
-
 try:
     data = json.load(sys.stdin)
 except Exception as e:
@@ -56,18 +50,6 @@ if session_title:
     dbg(f'Session "{session_id}" has title: {session_title}')
 else:
     dbg(f'Session "{session_id}" does not have a title')
-
-date = datetime.now().strftime('%Y-%m-%d')
-
-temp_log_dir = Path.home() / 'tmp' / 'user_inputs_claude'
-temp_log_dir.mkdir(parents=True, exist_ok=True)
-
-log_path = temp_log_dir / f'{date}_session-{session_id}.md'
-if not log_path.exists():
-    created = datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
-    log_path.write_text(
-        f'{make_header(f"Session {session_id}", session_id, created)}\n'
-    )
 
 context = []
 if session_title:

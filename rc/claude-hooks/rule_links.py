@@ -3,7 +3,7 @@
 rc/global_CLAUDE.md keeps most rules in ~/.claude/rules and ~/.claude/docs, which
 rc/symlink-map.sh links into ~/stuff.  A session started without them runs
 without those rules and does not know it, so session_start.py reports a broken
-install to the user and to the agent, and log_user_input.py refuses every prompt
+install to the user and to the agent, and check_rule_files.py refuses every prompt
 until the session is restarted on a working install.
 
 Setting CLAUDE_SKIP_RULE_LINK_CHECK=1 when launching Claude skips the check, for

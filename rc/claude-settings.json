@@ -76,7 +76,7 @@
       {
         "hooks": [
           {
-            "command": "python3 /home/user0/.claude/hooks/log_user_input.py",
+            "command": "python3 /home/user0/.claude/hooks/check_rule_files.py",
             "type": "command"
           }
         ]

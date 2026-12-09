@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """InstructionsLoaded hook: records each instruction file Claude Code loads.
 
-log_user_input.py compares the record with the files that should load at every
+check_rule_files.py compares the record with the files that should load at every
 session start (rule_links.always_loaded) and refuses a prompt when one is
 missing.  This hook only records; Claude Code ignores its exit code and output.
 """
