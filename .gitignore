@@ -1,0 +1,4 @@
+# Per-machine state: the live Claude Code settings file and the files the
+# settings check generates from it.  Never tracked; see docs/overlays.md.
+/state/
+__pycache__/

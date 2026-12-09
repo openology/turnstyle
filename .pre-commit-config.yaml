@@ -1,0 +1,42 @@
+repos:
+-   repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+    - id: gitleaks
+
+-   repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+    - id: trailing-whitespace
+      args: ["--markdown-linebreak-ext=md"]
+    - id: end-of-file-fixer
+
+-   repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.0
+    hooks:
+    - id: ruff
+      args: ["--fix"]
+    - id: ruff-format
+
+# A citation is written "<sha7> @<author date>", and sha-map.py repoint refuses
+# to follow one whose date disagrees with the commit.  This checks it at commit
+# time; see the hook's docstring.
+-   repo: local
+    hooks:
+    - id: check-commit-citations
+      name: Commit citations name the right author date
+      entry: bin/hooks/check-commit-citations.py
+      language: script
+      pass_filenames: false
+      always_run: true
+
+# claude/rules/todo-files.md loads only for the globs in its paths: frontmatter,
+# and claude/CLAUDE.md lists the same globs.  The two lists must stay identical.
+-   repo: local
+    hooks:
+    - id: check-todo-rule-paths
+      name: TODO rule paths match the global pointer
+      entry: bin/hooks/check-todo-rule-paths.py
+      language: script
+      pass_filenames: false
+      files: ^(claude/CLAUDE\.md|claude/rules/todo-files\.md|bin/hooks/check-todo-rule-paths\.py)$
