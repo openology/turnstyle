@@ -13,7 +13,7 @@ paths:
 ---
 ## TODO Files
 
-This is the TODO-file part of my global instructions, kept out of `~/.claude/CLAUDE.md` so that it is loaded only when a session works on a TODO file.  It is tracked in TurnStyle as `claude/rules/todo-files.md` and linked as `~/.claude/rules/todo-files.md`.  A section named in *italics* is in `~/.claude/CLAUDE.md` unless it is one of the sections below, and a `TODO-` designator names an item in `~/stuff/docs/TODO.md`, as it does there.
+This is the TODO-file part of my global instructions, kept out of `~/.claude/CLAUDE.md` so that it is loaded only when a session works on a TODO file.  It is tracked in TurnStyle as `claude/rules/todo-files.md` and linked as `~/.claude/rules/todo-files.md`.  A section named in *italics* is in `~/.claude/CLAUDE.md` unless it is one of the sections below.
 
 A TODO file holds deferred items that require additional, future action to achieve the project goals.  Note that some projects may separately track risks, but this general basic instruction also includes risks within TODO Files (risks require monitoring or revisiting, which are actions).  Each entry says what is open and why it was deferred, so that a later session can pick it up without reconstructing the context.  **TODO file naming** under *Global nomenclature* in `~/.claude/CLAUDE.md` says which file that is for a given project; this file says how its items are designator-identified, when it may be edited, and what happens when an item is resolved.
 
@@ -55,7 +55,7 @@ By default it is a sibling of the project-designated TODO file, named `Resolved-
 * **Resolving an item never lowers its section's `Last designator used`.**  When a section's last item leaves, remove the section and add it to `Retired Sections` with that designator.
 * Make the commit that updates both files *after* the commit that resolves the TODO(s), since that is what makes it possible to reference the resolving commit.
 * The resolved-TODO file holds an ordered/sorted list of designators, each with a
-  brief one-line summary of what was resolved and in what commit it was resolved (as a 7-hexadigit hash, even though these quickly rot; see TODO-B13).
+  brief one-line summary of what was resolved and in what commit it was resolved (as a 7-hexadigit hash, even though these quickly rot; TurnStyle's `docs/sha-map.md` describes a remedy).
 * When items are migrated, they can immediately be added to the resolved list with a rename reference and a note that this does not signal resolved. Example: `TODO-D1: renamed to TODO-A11 (this does not signal resolved; see new ID)`
 * **`(watch)` marks an item whose work is done but whose risk is not.**  Some entries record a risk that was accepted rather than eliminated: the rule got written, the decision got taken, and the entry exists so that the first failure traceable to it is recognised as a pattern rather than as a one-off.  Write those as `TODO-B18 (watch)`, and do not delete them when the initial work lands.  Rather, such items are deleted only when I confirm them resolved.
   - **An item with a clear next step is not a watch item.**  If there is something to change, an investigation to run, or any other step that could be taken now, the entry is an ordinary one however much monitoring its reasoning describes.

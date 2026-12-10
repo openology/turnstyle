@@ -34,7 +34,7 @@
 
 Note: `~/.claude/CLAUDE.md` is a symlink to `claude/CLAUDE.md` in a TurnStyle checkout, installed by its `install.py`.
 
-* **`TODO-` designators.**  A `TODO-<letters><numerals>` reference in this file — `TODO-A6`, `TODO-I1`, and so on — names an item in `~/stuff/docs/TODO.md`, regardless of which letter series it belongs to.  These designators are *not* resolvable from any other project, so read them as pointers into `stuff` rather than into the project at hand.
+* **`TODO-` designators.**  A `TODO-<letters><numerals>` reference — `TODO-A6`, `TODO-B13`, and so on — names an item in the project's TODO file (see **TODO Files**), unless an overlay says which file its references point into.
 
 ## Notices & Questions
 
@@ -212,9 +212,9 @@ The rules for designators that collide when a rebase, cherry-pick or forward-por
 
 * **Output files are generally exempt.** Documents, plans, reports, and anything else written to disk keep their natural numbering with the following bulleted exceptions:
   - `docs/designators/<session-id>.tsv` must retain the designators of the session it records, exactly as they were aired.  Carrying a chat designator verbatim is the file's whole function: a row that renumbered would no longer resolve the reference it exists to preserve.
-  - The `open-questions-claude.tmp` and `open-questions-claude/` exceptions that stood here are withdrawn; see *Retired: `open-questions-claude.tmp`* above.  TODO-A16 survives them, since the general question of designators in document outputs is untouched by the retirement.
+  - The `open-questions-claude.tmp` and `open-questions-claude/` exceptions that stood here are withdrawn; see *Retired: `open-questions-claude.tmp`* above.  The general question of designators in document outputs survives them, untouched by the retirement.
 
-  (Note that further guidance for managing list ambiguity in document outputs is an open item — TODO-A16, TODO-I1, and TODO-I2.)
+  (Further guidance for managing list ambiguity in document outputs is an open item.)
 * **Script and tool output is exempt,** as is anything the harness renders itself (plan mode, option pickers) and any subagent's report. The guarantee covers your own chat prose and nothing else.
 * **A relayed list gets your label plus the source's, verbatim.** When you restate an external list in your own prose, label it per this scheme and carry the source's designator in parentheses — `F1 (i.)`, `F2 (ii.)`, … — so the item is unambiguous to refer to and still traceable to the raw output. Verbatim output stays untouched: never inject labels into a quoted block; to refer into one, either restate it as a labeled list or name it as "the scan's `(iii)`".
 

@@ -33,8 +33,7 @@ that it stays a stable ruler to measure Claude Code against; a target that
 tracked Claude Code's output could not detect a change in it.
 
 Read a deviation banner as a *finding*, not a failure.  Record the host, the
-Claude Code version and the reported diff, and see ``TODO-F9`` in
-``docs/TODO.md`` for what to do with them.
+Claude Code version and the reported diff, and report them as a TurnStyle issue.
 
 SAFETY
 ------
@@ -132,8 +131,8 @@ def _report_style_deviation(path: Path, original: str, restyled: str) -> None:
     print(f'  assumed style : {STYLE}', file=sys.stderr)
     print(
         '\n  Key order was held fixed for this comparison, so the difference\n'
-        '  below is writing style alone.  Record it, and the host, against\n'
-        '  TODO-F9 in docs/TODO.md.\n',
+        '  below is writing style alone.  Report it, and the host, as a\n'
+        '  TurnStyle issue.\n',
         file=sys.stderr,
     )
     sys.stderr.writelines(diff)

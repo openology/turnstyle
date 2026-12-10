@@ -2,7 +2,7 @@
 
 `desig` does the mechanical half of the designator rules in `claude/CLAUDE.md`, so that an agent session makes one short call instead of re-deriving a format from prose.  This document is the reference for anyone changing it, the agent or the owner.  **Change it in the same commit as the code it describes.**
 
-**Status.**  Phase 1 (session records) is built, and since 2026-10-09 it is the default way every session keeps its record: `claude/rules/designator-records.md` says to use it, and to write the record by hand only when the owner asks.  Later phases are TODO-B27 (TODO files), TODO-B21 (the collision scanner), TODO-B28 (hooks) and TODO-B29 (slimming the global rules); TODO-B26 tracks the risks of the interpretation rules below.
+**Status.**  Phase 1 (session records) is built, and since 2026-10-09 it is the default way every session keeps its record: `claude/rules/designator-records.md` says to use it, and to write the record by hand only when the owner asks.  Later phases are planned for TODO files, a collision scanner, hooks, and slimming the global rules; the risks of the interpretation rules below are an open item.
 
 ## Where things are
 
