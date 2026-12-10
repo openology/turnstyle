@@ -7,9 +7,14 @@ install.py, and a session without them would run without those rules and
 not know it.  A broken install is shown to the user, and marks the session so
 that check_rule_files.py refuses every prompt in it (see rule_links.py).
 The session's user-inputs log is kept by desig, not by a hook.
+
+It also runs claude-settings-check quietly, so that a live settings file that
+Claude Code (or anything else) changed away from what the overlays ask for is
+reported at the start of the next session.
 """
 
 import json
+import subprocess
 import sys
 import time
 import traceback
@@ -92,6 +97,33 @@ try:
             rule_links.clear_mark(session_id)
 except Exception:
     log_error(f'rule link check: {traceback.format_exc()}')
+
+try:
+    check = subprocess.run(
+        [str(rule_links.REPO / 'bin' / 'claude-settings-check'), '--quiet'],
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=False,
+    )
+    if check.returncode != 0:
+        if check.returncode == 1:
+            problem = 'Claude settings differ from the settings overlays.'
+        else:
+            detail = (check.stderr.strip().splitlines() or ['no detail'])[-1]
+            problem = f'Claude settings could not be checked: {detail}.'
+        settings_message = (
+            f'{problem}  Run `claude-settings-check` in a terminal to see why, or '
+            '`claude-settings-check --reconcile` to change the overlays instead.'
+        )
+        user_message = (
+            settings_message
+            if user_message is None
+            else f'{user_message}  {settings_message}'
+        )
+        context.append(f'System Info: {settings_message}')
+except Exception:
+    log_error(f'settings check: {traceback.format_exc()}')
 
 if user_message is None:
     if context:
