@@ -18,6 +18,19 @@ repos:
       args: ["--fix"]
     - id: ruff-format
 
+# Names that must never be published live outside this repository, in term
+# files each machine configures; see the hook's docstring and
+# docs/forbidden-terms.md.  It reads the index, hence pass_filenames: false and
+# always_run: true.
+-   repo: local
+    hooks:
+    - id: check-forbidden-terms
+      name: Staged content matches no private forbidden term
+      entry: bin/hooks/check-forbidden-terms.py
+      language: script
+      pass_filenames: false
+      always_run: true
+
 # A citation is written "<sha7> @<author date>", and sha-map.py repoint refuses
 # to follow one whose date disagrees with the commit.  This checks it at commit
 # time; see the hook's docstring.

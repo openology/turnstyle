@@ -9,7 +9,14 @@ This repository uses [pre-commit](https://pre-commit.com).  Install the hooks
 once per clone with `pre-commit install`, unless your machine already runs
 pre-commit from a global git hook.
 
-The hooks include **gitleaks**, which scans for secrets.
+The hooks include two checks against publishing something private:
+
+* **gitleaks** scans for secrets.
+* **check-forbidden-terms** rejects staged content matching any term in your
+  machine's private term files: names of clients, employers, hosts or people
+  that must never appear here.  The terms stay on your machine; see
+  `docs/forbidden-terms.md`, and `docs/forbidden-terms.example.txt` for a
+  complete example.
 
 ## What belongs here
 

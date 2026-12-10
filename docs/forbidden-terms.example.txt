@@ -1,0 +1,40 @@
+# An example forbidden-terms file.  The company and its product are invented.
+#
+# Acme Automation is a startup in stealth: it is building a robot that trims
+# bonsai, and until launch nothing it publishes may hint at the product, the
+# market, or the company's own name.  An engineer there who contributes to this
+# repository keeps a file like this one outside it, for example as
+# ~/private/forbidden-terms.txt, and points the hook at it:
+#
+#     git config --add turnstyle.forbiddenTermsFile ~/private/forbidden-terms.txt
+#     git config turnstyle.forbiddenTermsRequired true
+#
+# Copy this file rather than pointing the hook at it: listed here, the terms
+# would be checked against this very file, and every commit that changed it
+# would fail.
+#
+# Format: one Python regular expression per line, matched case-insensitively
+# anywhere in a line.  Blank lines and lines starting with # are ignored.
+
+# The company itself.
+acme[\s-]*automation
+
+# The product and its market.
+bonsai
+topiary
+\bshrubs?\b
+\btrimm(ed|er|ers|ing)\b
+\bjuniper
+
+# The internal codename.
+project[\s-]*kusamono
+
+# Too broad to list.  "tree" is the word Acme most wants to hide, but in this
+# repository it also means a git tree object, a worktree, and a directory
+# tree, so a pattern for it would fail nearly every commit.  Prefer a narrower
+# phrase that only the secret uses:
+#
+#     tree                  matches "worktree" and "subtree" as well
+#     \btree\b              still matches "git tree" and "the tree"
+#     miniature\s+trees?    narrow enough to list
+miniature\s+trees?
