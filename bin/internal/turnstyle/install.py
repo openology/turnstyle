@@ -2,9 +2,13 @@
 
 What lands where
 ----------------
-* ``~/.claude/CLAUDE.md`` links to ``claude/CLAUDE.md``.  That file ends by
-  importing ``~/.claude/overlay/CLAUDE.md``, which the installer writes: one
-  ``@<path>`` import per overlay that has a ``CLAUDE.md``.
+* ``~/.claude/CLAUDE.md`` is the user's own file, and the installer never
+  writes it.  TurnStyle's instructions are ``claude/rules/turnstyle.md``,
+  linked into ``~/.claude/rules/`` with the other rules.  A link to
+  ``claude/CLAUDE.md``, or the generated ``~/.claude/overlay/CLAUDE.md``, left
+  by an older install is removed.  An overlay may not hold a ``CLAUDE.md``:
+  personal instructions go in the user's ``~/.claude/CLAUDE.md`` or in the
+  overlay's ``rules/``.
 * ``~/.claude/{rules,docs,hooks,skills}/`` are real directories holding one
   link per entry: first every entry of ``claude/<kind>/``, then every entry of
   each overlay's ``<kind>/``, in overlay order.  An overlay entry with the same
@@ -36,7 +40,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 KINDS = ('rules', 'docs', 'hooks', 'skills')
-OVERLAY_IMPORTS = Path('overlay') / 'CLAUDE.md'
+OLD_OVERLAY_IMPORTS = Path('overlay') / 'CLAUDE.md'
+OLD_IMPORTS_HEADER = '<!-- Written by TurnStyle install.py; edits are overwritten. -->'
 SETTINGS_DIR = Path('settings')
 LIVE_SETTINGS = 'claude-settings.json'
 INSTALL_RECORD = 'install.json'
@@ -164,6 +169,28 @@ def _install_settings(plan: Plan, report: Report) -> None:
     _link(plan, report, link, live)
 
 
+def _remove_old_global(plan: Plan, report: Report, roots: list[Path]) -> None:
+    """Removes what an older install made for the global ``CLAUDE.md``."""
+    link = plan.target / 'CLAUDE.md'
+    if _owned(link, roots):
+        report.actions.append(
+            f'remove {link}, a link into TurnStyle; that file is yours to write'
+        )
+        if not plan.dry_run:
+            link.unlink()
+    imports = plan.target / OLD_OVERLAY_IMPORTS
+    if (
+        imports.is_file()
+        and not imports.is_symlink()
+        and imports.read_text().startswith(OLD_IMPORTS_HEADER)
+    ):
+        report.actions.append(f'remove generated {imports}')
+        if not plan.dry_run:
+            imports.unlink()
+            if not any(imports.parent.iterdir()):
+                imports.parent.rmdir()
+
+
 def install(plan: Plan) -> Report:
     """Brings ``plan.target`` in line with the repository and the overlays."""
     report = Report()
@@ -173,18 +200,18 @@ def install(plan: Plan) -> Report:
     if report.problems:
         return report
 
+    for overlay in plan.overlays:
+        if (overlay / 'CLAUDE.md').exists():
+            report.problems.append(
+                f'{overlay / "CLAUDE.md"} is no longer imported.  Move its text '
+                "into your ~/.claude/CLAUDE.md or into a file in the overlay's "
+                'rules/, then re-run'
+            )
+    if report.problems:
+        return report
+
     roots = [plan.repo, *plan.overlays]
-    _link(plan, report, plan.target / 'CLAUDE.md', plan.repo / 'claude' / 'CLAUDE.md')
-    imports = [
-        f'@{o / "CLAUDE.md"}' for o in plan.overlays if (o / 'CLAUDE.md').is_file()
-    ]
-    header = '<!-- Written by TurnStyle install.py; edits are overwritten. -->'
-    _write(
-        plan,
-        report,
-        plan.target / OVERLAY_IMPORTS,
-        '\n'.join([header, *imports]) + '\n',
-    )
+    _remove_old_global(plan, report, roots)
     for kind in KINDS:
         _install_kind(plan, report, kind, roots)
     _install_settings(plan, report)

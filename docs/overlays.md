@@ -22,7 +22,7 @@ and the other commands.
 
 | Path in the overlay | Effect |
 |---|---|
-| `CLAUDE.md` | Imported at the end of the global `CLAUDE.md`, through `~/.claude/overlay/CLAUDE.md`. |
+| `CLAUDE.md` | Not allowed: `install.py` refuses an overlay that has one.  Personal instructions go in your own `~/.claude/CLAUDE.md`, which TurnStyle never writes, or in the overlay's `rules/`. |
 | `rules/<name>.md` | Linked into `~/.claude/rules/`.  A name the base also uses replaces the base's file. |
 | `docs/`, `hooks/`, `skills/` | Likewise, into `~/.claude/docs/`, `~/.claude/hooks/` and `~/.claude/skills/`. |
 | `settings.json` | A subset of Claude Code settings the live settings must contain; see below. |

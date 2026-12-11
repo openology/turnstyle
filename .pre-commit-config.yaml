@@ -44,7 +44,7 @@ repos:
       always_run: true
 
 # claude/rules/todo-files.md loads only for the globs in its paths: frontmatter,
-# and claude/CLAUDE.md lists the same globs.  The two lists must stay identical.
+# and claude/rules/turnstyle.md lists the same globs.  The two lists must stay identical.
 -   repo: local
     hooks:
     - id: check-todo-rule-paths
@@ -52,4 +52,4 @@ repos:
       entry: bin/hooks/check-todo-rule-paths.py
       language: script
       pass_filenames: false
-      files: ^(claude/CLAUDE\.md|claude/rules/todo-files\.md|bin/hooks/check-todo-rule-paths\.py)$
+      files: ^(claude/rules/turnstyle\.md|claude/rules/todo-files\.md|bin/hooks/check-todo-rule-paths\.py)$

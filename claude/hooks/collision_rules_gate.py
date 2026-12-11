@@ -3,7 +3,7 @@
 
 The rules for designators that collide across branches are kept out of the
 auto-loaded instructions (~/.claude/docs/collisions-across-branches.md), and
-claude/CLAUDE.md only points to them.  This hook holds back the first
+claude/rules/turnstyle.md only points to them.  This hook holds back the first
 ``git rebase``, ``git cherry-pick`` or ``git am`` of a session until the
 session's transcript shows the file being read, and tells Claude why.  It uses
 a deny with a reason because that is the documented way to put text in front of
@@ -63,7 +63,7 @@ def main() -> None:
     where = LINKED if LINKED.is_file() else TRACKED
     reason = (
         f'Before `git {match[1]}`, read the collision rules in full: {where}.  '
-        'claude/CLAUDE.md -> Lists & Designators -> Collisions across branches '
+        'claude/rules/turnstyle.md -> Lists & Designators -> Collisions across branches '
         'requires it, because a rebase, cherry-pick or forward-port can collide two '
         'designator series.  Then run the command again; this hook lets it through '
         'once the session has read the file.'

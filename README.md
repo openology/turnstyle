@@ -17,7 +17,7 @@ composed with the base at install time.  See `docs/overlays.md`.
 
 | Path | What it is |
 |---|---|
-| `claude/` | What `install.py` links into `~/.claude`: `CLAUDE.md`, `rules/`, `docs/`, `hooks/`, `skills/`, and `settings.json`, the settings subset the hooks need. |
+| `claude/` | What `install.py` links into `~/.claude`: `rules/` (TurnStyle's instructions are `rules/turnstyle.md`), `docs/`, `hooks/`, `skills/`, and `settings.json`, the settings subset the hooks need. |
 | `bin/` | Commands; put this directory on `PATH`.  Its subdirectories are not commands. |
 | `bin/hooks/` | Git and pre-commit hooks. |
 | `bin/internal/` | Library code for the commands. |
@@ -31,6 +31,14 @@ composed with the base at install time.  See `docs/overlays.md`.
 ./install.py --adopt-settings            # first time, base only
 ./install.py --overlay ~/path/to/overlay # with an overlay
 ```
+
+## Your own `~/.claude/CLAUDE.md`
+
+TurnStyle never writes `~/.claude/CLAUDE.md`; it is yours.  Claude Code loads it
+and every rule file in `~/.claude/rules/`, `turnstyle.md` included, at session
+start.  Claude Code concatenates instruction files rather than ranking them, so
+if your instructions should win where they conflict with TurnStyle's, say so in
+your file.
 
 ## Contributing
 

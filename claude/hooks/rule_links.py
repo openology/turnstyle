@@ -1,6 +1,6 @@
 """Checks that the global rule files are installed, for the session hooks.
 
-claude/CLAUDE.md keeps most rules in ~/.claude/rules and ~/.claude/docs, which
+claude/rules/turnstyle.md keeps most rules in ~/.claude/rules and ~/.claude/docs, which
 install.py fills with links into this repository.  A session started without them runs
 without those rules and does not know it, so session_start.py reports a broken
 install to the user and to the agent, and check_rule_files.py refuses every prompt
@@ -34,6 +34,7 @@ REQUIRED = {
         'designator-records.md',
         'git-conventions.md',
         'todo-files.md',
+        'turnstyle.md',
     ],
     'docs': ['collisions-across-branches.md'],
 }
@@ -89,7 +90,6 @@ def fix_text() -> str:
 # One file per session listing every instruction file Claude Code reported
 # loading, written by record_instructions_loaded.py: '<load_reason>\t<path>'.
 LOADED_DIR = MARKER_DIR / 'loaded'
-GLOBAL_LINK = Path.home() / '.claude' / 'CLAUDE.md'
 
 
 def loaded_path(session_id: str) -> Path:
@@ -105,10 +105,11 @@ def record_loaded(session_id: str, load_reason: str, file_path: str) -> None:
 def always_loaded() -> list[Path]:
     """The rule files Claude Code should load at every session start.
 
-    The global file, and every rule file in the tracked source without
-    ``paths:`` frontmatter.  A path-scoped rule loads only on demand.
+    Every rule file in the tracked source without ``paths:`` frontmatter,
+    turnstyle.md among them.  A path-scoped rule loads only on demand.  The user's own
+    ~/.claude/CLAUDE.md is not checked: it is optional.
     """
-    files = [GLOBAL_LINK]
+    files = []
     for rule in sorted(RULE_LINKS[Path.home() / '.claude' / 'rules'].glob('*.md')):
         head = rule.read_text(encoding='utf-8').split('\n', 3)
         if not (head[0] == '---' and len(head) > 1 and head[1].startswith('paths:')):

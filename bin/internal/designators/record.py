@@ -248,7 +248,7 @@ class Record:
         """The rows a list of designators and ranges names, in order, once each.
 
         A range covers only items that exist and are live, and never reaches a
-        sub-item it does not name (claude/CLAUDE.md -> *Lifecycles*).
+        sub-item it does not name (claude/rules/turnstyle.md -> *Lifecycles*).
         """
         found: list[Row] = []
         for ref in refs:

@@ -16,6 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / 'bin' / 'internal'))
 
+from turnstyle import install as install_module  # noqa: E402
 from turnstyle import settings  # noqa: E402
 from turnstyle.install import Plan, install, recorded_overlays  # noqa: E402
 
@@ -112,7 +113,11 @@ class InstallTest(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp)
         self.repo = self.tmp / 'repo'
-        for rel in ('claude/CLAUDE.md', 'claude/rules/a.md', 'claude/rules/b.md'):
+        for rel in (
+            'claude/rules/turnstyle.md',
+            'claude/rules/a.md',
+            'claude/rules/b.md',
+        ):
             (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / rel).write_text(rel)
         (self.repo / 'claude/hooks').mkdir()
@@ -121,7 +126,6 @@ class InstallTest(unittest.TestCase):
         (self.overlay / 'rules').mkdir(parents=True)
         (self.overlay / 'rules/b.md').write_text('override')
         (self.overlay / 'rules/c.md').write_text('private')
-        (self.overlay / 'CLAUDE.md').write_text('mine')
         self.target = self.tmp / 'home/.claude'
         self.state = self.repo / 'state'
         write_json(self.state / 'settings' / 'claude-settings.json', {})
@@ -146,13 +150,40 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(
             (self.target / 'hooks/h.py').resolve(), self.repo / 'claude/hooks/h.py'
         )
-        imports = (self.target / 'overlay/CLAUDE.md').read_text()
-        self.assertIn(f'@{self.overlay / "CLAUDE.md"}', imports)
+        self.assertEqual(
+            (rules / 'turnstyle.md').resolve(), self.repo / 'claude/rules/turnstyle.md'
+        )
+        self.assertFalse((self.target / 'CLAUDE.md').exists())
         self.assertEqual(
             (self.target / 'settings.json').resolve(),
             self.state / 'settings' / 'claude-settings.json',
         )
         self.assertEqual(recorded_overlays(self.state), [self.overlay])
+
+    def test_old_global_link_and_imports_are_removed(self) -> None:
+        self.target.mkdir(parents=True)
+        (self.target / 'CLAUDE.md').symlink_to(self.repo / 'claude/CLAUDE.md')
+        (self.target / 'overlay').mkdir()
+        (self.target / 'overlay/CLAUDE.md').write_text(
+            install_module.OLD_IMPORTS_HEADER + '\n@/x/CLAUDE.md\n'
+        )
+        report = install(self.plan())
+        self.assertEqual(report.problems, [])
+        self.assertFalse((self.target / 'CLAUDE.md').is_symlink())
+        self.assertFalse((self.target / 'overlay').exists())
+
+    def test_users_own_claude_md_is_left_alone(self) -> None:
+        self.target.mkdir(parents=True)
+        (self.target / 'CLAUDE.md').write_text('mine')
+        install(self.plan())
+        self.assertEqual((self.target / 'CLAUDE.md').read_text(), 'mine')
+
+    def test_overlay_claude_md_is_refused(self) -> None:
+        (self.overlay / 'CLAUDE.md').write_text('mine')
+        report = install(self.plan())
+        self.assertEqual(len(report.problems), 1)
+        self.assertIn('no longer imported', report.problems[0])
+        self.assertFalse((self.target / 'rules').exists())
 
     def test_second_run_changes_nothing(self) -> None:
         install(self.plan())

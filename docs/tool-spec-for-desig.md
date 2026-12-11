@@ -1,6 +1,6 @@
 # desig — design, interpretation rules and maintenance
 
-`desig` does the mechanical half of the designator rules in `claude/CLAUDE.md`, so that an agent session makes one short call instead of re-deriving a format from prose.  This document is the reference for anyone changing it, the agent or the owner.  **Change it in the same commit as the code it describes.**
+`desig` does the mechanical half of the designator rules in `claude/rules/turnstyle.md`, so that an agent session makes one short call instead of re-deriving a format from prose.  This document is the reference for anyone changing it, the agent or the owner.  **Change it in the same commit as the code it describes.**
 
 **Status.**  Phase 1 (session records) is built, and since 2026-10-09 it is the default way every session keeps its record: `claude/rules/designator-records.md` says to use it, and to write the record by hand only when the owner asks.  Later phases are planned for TODO files, a collision scanner, hooks, and slimming the global rules; the risks of the interpretation rules below are an open item.
 
@@ -16,11 +16,11 @@
 
 ## What governs it
 
-1. **`claude/CLAUDE.md` is the specification.**  The relevant parts are *Notices & Questions* (lifecycles, reporting tiers), with the record's duties and format in `claude/rules/designator-records.md` and `claude/rules/designator-record-format.md`, *Lists & Designators* (series, sub-markers, ranges), and the commit-citation rules it points to in `claude/rules/citing-commits.md`.
+1. **`claude/rules/turnstyle.md` is the specification.**  The relevant parts are *Notices & Questions* (lifecycles, reporting tiers), with the record's duties and format in `claude/rules/designator-records.md` and `claude/rules/designator-record-format.md`, *Lists & Designators* (series, sub-markers, ranges), and the commit-citation rules it points to in `claude/rules/citing-commits.md`.
 2. **The interpretation rules below fill the gaps it leaves.**  The repository owner approved them in session <session-id>: M1–M12 at turn 6.20260926T141305, M14 at turn 11.20261009T214746, and M13 and M15, with the revised texts of M3, M10 and M12, at turn 15.20261009T221306.
 3. **The code binds; these documents guide** (M12).  At run time a session uses what `desig` does as given.  A disagreement between the code and the rules is raised as a notice for the owner to settle, and a session stops and asks only where following the code would lose content or act outward-facing.
 
-A new interpretation rule needs the owner's approval of its exact text before it is written, per *Never write an assume-and-proceed policy without high-profile confirmation* in `claude/CLAUDE.md`, and a TODO entry for its risks.
+A new interpretation rule needs the owner's approval of its exact text before it is written, per *Never write an assume-and-proceed policy without high-profile confirmation* in `claude/rules/turnstyle.md`, and a TODO entry for its risks.
 
 ## Interpretation rules
 
@@ -160,7 +160,7 @@ These are contained choices made while building, listed so that they can be revi
 ## Maintaining desig
 
 - **Code, tests and this document change together, in one commit.**  A behaviour change without its paragraph here is a defect.
-- **The rules come first.**  When `claude/CLAUDE.md` changes a rule this script implements, change the script and this document to match.  When they already disagree, raise it as a notice and let the owner decide whether the script or the text changes (M12).
+- **The rules come first.**  When `claude/rules/turnstyle.md` changes a rule this script implements, change the script and this document to match.  When they already disagree, raise it as a notice and let the owner decide whether the script or the text changes (M12).
 - **New interpretation rules need approval first.**  Surface the exact text to the owner, file its risks in `docs/TODO.md`, and write it here as the next M number only once it is approved.  Until then, list it under *Pending approval*.
 - **Every rule has a test class.**  Name the class for the rule, and run `python3 bin/tests/test_desig.py` before committing.
 - **Keep the record format additive.**  Older records must keep parsing.  Never rewrite another session's record; `check` on one is informational.

@@ -1,6 +1,6 @@
 """Designator syntax: letter series, numbers, sub-markers and ranges.
 
-Follows claude/CLAUDE.md -> *Lists & Designators*.  Series run A..Z, then
+Follows claude/rules/turnstyle.md -> *Lists & Designators*.  Series run A..Z, then
 AA..YZ, then AAA onward, skipping every combination that contains Q.  The
 two-letter Z_ block (ZA..ZZ) belongs to the user; bare Z is the agent's.  A new
 series always follows the highest one used, so gaps are never refilled.

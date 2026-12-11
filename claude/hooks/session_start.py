@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SessionStart hook: reports a --name title and checks the global rule files.
 
-It checks that the global rule files are installed: claude/CLAUDE.md keeps
+It checks that the global rule files are installed: claude/rules/turnstyle.md keeps
 most rules in ~/.claude/rules and ~/.claude/docs, linked into this repository by
 install.py, and a session without them would run without those rules and
 not know it.  A broken install is shown to the user, and marks the session so

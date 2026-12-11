@@ -3,7 +3,7 @@
 
 claude/rules/todo-files.md is a path-scoped Claude rule: Claude Code loads it
 only for files matching the globs in its ``paths:`` frontmatter.  The pointer in
-claude/CLAUDE.md lists the same globs after ``**Paths covered:**`` and tells
+claude/rules/turnstyle.md lists the same globs after ``**Paths covered:**`` and tells
 the agent to stop on a TODO file matching none of them, so the two lists must stay
 identical, in the same order.  Runs from pre-commit and from CI.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RULE = 'claude/rules/todo-files.md'
-POINTER = 'claude/CLAUDE.md'
+POINTER = 'claude/rules/turnstyle.md'
 MARK = '**Paths covered:**'
 _ITEM = re.compile(r'  - "([^"]+)"')
 

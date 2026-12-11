@@ -1,6 +1,6 @@
 r"""Renders the end-of-response report from the session record.
 
-Implements claude/CLAUDE.md -> *Notices & Questions*: the fixed block order
+Implements claude/rules/turnstyle.md -> *Notices & Questions*: the fixed block order
 (*Placement and order*) and the three reporting tiers (*How much to report in
 chat*), with interpretation rules M3 (``-ext`` stays on an item once it has
 been extended) and M4 (the one-line summary).  The agent pastes the output

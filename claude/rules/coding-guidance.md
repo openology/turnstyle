@@ -1,4 +1,4 @@
-This is part of my global instructions, kept apart from `~/.claude/CLAUDE.md` for organization and loaded at session start just as that file is.  It is tracked in TurnStyle as `claude/rules/coding-guidance.md` and linked as `~/.claude/rules/coding-guidance.md`.  A section named here that is not in this file is in `~/.claude/CLAUDE.md`.
+This is part of my global instructions, kept apart from `~/.claude/rules/turnstyle.md` for organization and loaded at session start just as that file is.  It is tracked in TurnStyle as `claude/rules/coding-guidance.md` and linked as `~/.claude/rules/coding-guidance.md`.  A section named here that is not in this file is in `~/.claude/rules/turnstyle.md`.
 
 ## Coding Guidance
 
