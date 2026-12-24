@@ -1,5 +1,8 @@
 # TurnStyle
 
+Note: although initially developed for use with Claude Code, these rules and
+tools are being extended to work with additional agents.
+
 Global instructions, rules, hooks, skills and tools for
 [Claude Code](https://claude.com/claude-code), meant to be installed into
 `~/.claude` on every machine a person works from.  It is usable on its own or
